@@ -16,21 +16,25 @@ function loadEnv() {
     if (process.env.COZE_SUPABASE_URL && process.env.COZE_SUPABASE_ANON_KEY) return;
   } catch { /* dotenv 不可用 */ }
 
-  // 尝试 coze_workload_identity SDK
+  // 尝试 coze_workload_identity SDK（通过临时 Python 脚本）
   try {
-    const pythonCode = `
-import os, sys
-try:
-    from coze_workload_identity import Client
-    client = Client()
-    env_vars = client.get_project_env_vars()
-    client.close()
-    for env_var in env_vars:
-        print(f"{env_var.key}={env_var.value}")
-except Exception as e:
-    print(f"# Error: {e}", file=sys.stderr)
-`;
-    const output = execSync(`python3 -c ${JSON.stringify(pythonCode)}`, {
+    const fs = require('fs');
+    const scriptPath = '/tmp/_coze_load_env.py';
+    fs.writeFileSync(scriptPath, [
+      'import os, sys',
+      'try:',
+      '    from coze_workload_identity import Client',
+      '    client = Client()',
+      '    env_vars = client.get_project_env_vars()',
+      '    client.close()',
+      '    for env_var in env_vars:',
+      '        print(f"{env_var.key}={env_var.value}")',
+      'except Exception as e:',
+      '    print(f"# Error: {e}", file=sys.stderr)',
+      '',
+    ].join('\n'));
+
+    const output = execSync(`python3 ${scriptPath}`, {
       encoding: 'utf-8',
       timeout: 10000,
       stdio: ['pipe', 'pipe', 'pipe'],
@@ -52,6 +56,9 @@ except Exception as e:
         }
       }
     }
+
+    // 清理临时脚本
+    try { fs.unlinkSync(scriptPath); } catch { /* ignore */ }
   } catch { /* 静默失败 */ }
 }
 
@@ -231,6 +238,7 @@ app.get('/{*splat}', (req, res) => {
 });
 
 app.listen(PORT, '0.0.0.0', () => {
+  const supabaseReady = !!(process.env.COZE_SUPABASE_URL && process.env.COZE_SUPABASE_ANON_KEY);
   console.log(`[仓位管理器] 服务器已启动: http://0.0.0.0:${PORT}`);
-  console.log(`[仓位管理器] 云端同步: 已启用 (Supabase)`);
+  console.log(`[仓位管理器] 云端同步: ${supabaseReady ? '已启用 (Supabase)' : '未启用 (环境变量缺失)'}`);
 });
