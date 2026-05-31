@@ -298,6 +298,10 @@
         @media (min-width: 1200px) {
             .app { padding: 16px 32px; }
         }
+        /* 同步按钮样式 */
+        #syncBtn { transition: opacity .2s; }
+        #syncBtn:hover { opacity: .7; }
+        #syncBtn:active { transform: scale(.95); }
     </style>
 <link rel="stylesheet" href="https://fonts.bytedance.com/dfd/api/v1/css?family=DOUYINSANSBOLD-GB:500&amp;display=swap&amp;t=fd8d3e33-ea5c-40c1-a38b-bf6529186903"></head>
 <body>
@@ -306,6 +310,7 @@
     <div id="syncBar" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 12px;background:rgba(59,130,246,.12);border-radius:0 0 var(--radius-sm) var(--radius-sm);font-size:11px;color:var(--muted);position:sticky;top:0;z-index:100;">
         <span id="syncIcon" style="font-size:13px;">&#9729;</span>
         <span id="syncText">正在连接云端...</span>
+        <button id="syncBtn" type="button" style="display:none;margin-left:8px;padding:1px 8px;border:1px solid var(--bd);border-radius:4px;background:transparent;color:var(--accent2);font-size:11px;cursor:pointer;" title="手动同步">&#8635; 同步</button>
     </div>
     <!-- 短线（置顶模块1） -->
     <div class="card">
@@ -472,28 +477,34 @@ const CloudSync = (() => {
     function updateUI(status, text) {
         const icon = document.getElementById('syncIcon');
         const txt = document.getElementById('syncText');
+        const btn = document.getElementById('syncBtn');
         if (!icon || !txt) return;
         txt.textContent = text;
         switch (status) {
             case 'syncing':
                 icon.innerHTML = '&#8635;'; // 旋转箭头
                 icon.style.color = '#60a5fa';
+                if (btn) btn.style.display = 'none';
                 break;
             case 'ok':
                 icon.innerHTML = '&#10003;'; // 勾
                 icon.style.color = '#22c55e';
+                if (btn) btn.style.display = 'inline-block';
                 break;
             case 'error':
                 icon.innerHTML = '&#9888;'; // 警告
                 icon.style.color = '#f59e0b';
+                if (btn) btn.style.display = 'inline-block';
                 break;
             case 'offline':
                 icon.innerHTML = '&#9729;'; // 云
                 icon.style.color = '#6b7280';
+                if (btn) btn.style.display = 'inline-block';
                 break;
             default:
                 icon.innerHTML = '&#9729;';
                 icon.style.color = '#6b7280';
+                if (btn) btn.style.display = 'inline-block';
         }
     }
 
@@ -511,10 +522,10 @@ const CloudSync = (() => {
             if (!result.success) throw new Error(result.error || '保存失败');
             isOnline = true;
             lastSyncTime = Date.now();
-            updateUI('ok', '已同步 ' + new Date().toLocaleTimeString());
+            updateUI('ok', '云端已同步 ' + new Date().toLocaleTimeString());
         } catch (e) {
             isOnline = false;
-            updateUI('offline', '离线模式 · 数据仅存本地');
+            updateUI('offline', '云端连接失败 · 数据仅存本地');
             console.warn('[CloudSync] 上传失败:', e.message);
         }
     }
@@ -538,7 +549,7 @@ const CloudSync = (() => {
             }
         } catch (e) {
             isOnline = false;
-            updateUI('offline', '离线模式 · 使用本地数据');
+            updateUI('offline', '云端连接失败 · 使用本地数据');
             console.warn('[CloudSync] 下载失败:', e.message);
             return null;
         }
@@ -563,7 +574,19 @@ const CloudSync = (() => {
         await upload(data);
     }
 
-    return { init, debouncedUpload, forceSync, updateUI, get isOnline() { return isOnline; } };
+    // 绑定手动同步按钮
+    function bindSyncButton() {
+        const btn = document.getElementById('syncBtn');
+        if (btn) {
+            btn.addEventListener('click', () => {
+                if (typeof state !== 'undefined') {
+                    forceSync(state);
+                }
+            });
+        }
+    }
+
+    return { init, debouncedUpload, forceSync, updateUI, bindSyncButton, get isOnline() { return isOnline; } };
 })();
 
 
@@ -716,6 +739,7 @@ state = loadState();
 
 // 云端同步初始化：尝试从云端拉取最新数据，若云端有数据则合并/覆盖本地
 (async function initCloudSync() {
+    CloudSync.bindSyncButton();
     try {
         const cloudData = await CloudSync.init();
         if (cloudData && typeof cloudData === 'object') {
