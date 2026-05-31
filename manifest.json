@@ -1,0 +1,20 @@
+{
+    "name": "仓位管理器",
+    "short_name": "仓位",
+    "description": "短线/中线/长线仓位管理工具，支持自动计算与PWA安装",
+    "start_url": ".",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#0b1120",
+    "theme_color": "#0b1120",
+    "icons": [
+        {
+            "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%230b1120'/><text x='50' y='68' font-size='50' text-anchor='middle' fill='%23fbbf24' font-family='sans-serif'>仓</text></svg>",
+            "sizes": "any",
+            "type": "image/svg+xml",
+            "purpose": "any maskable"
+        }
+    ],
+    "categories": ["finance", "utilities"],
+    "lang": "zh-CN"
+}

@@ -1,104 +1,1484 @@
-<!doctype html>
-<html lang="zh-CN">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="description" content="像素方块世界 - 3D像素风格方块世界探索游戏" />
-  <title>像素方块世界</title>
-  <link rel="stylesheet" href="/styles/main.css" />
-  <!-- 使用 importmap 引入 Three.js ES Module -->
-  <script type="importmap">
-  {
-    "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
-    }
-  }
-  </script>
-</head>
+<html lang="zh-CN"><head><script src="https://lf-cdn.coze.cn/obj/unpkg/coze-space/page-editor-general-web/0.1.0-alpha.274555/dist/umd/index.js"></script><script src="https://lf-cdn.coze.cn/obj/unpkg/coze-webapp/console-bridge/0.0.1-alpha.22488f/dist/index.js"></script><script src="https://lf-cdn.coze.cn/obj/unpkg/coze-webapp/history-bridge/0.0.1-alpha.9e64d9/dist/index.min.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0b1120">
+    <link rel="manifest" href="manifest.json">
+    <title>仓位管理器</title>
+    <style>
+        /* ===== 基础变量 ===== */
+        :root {
+            color-scheme: dark;
+            --bg: #0b1120;
+            --card: #111a2e;
+            --card2: #0e1628;
+            --bd: #1e2d4a;
+            --bd-hi: #2a4a7a;
+            --txt: #e2e8f0;
+            --muted: #7b8ca8;
+            --accent: #3b82f6;
+            --accent2: #60a5fa;
+            --gold: #f59e0b;
+            --gold2: #fbbf24;
+            --green: #22c55e;
+            --red: #ef4444;
+            --purple: #a855f7;
+            --cyan: #06b6d4;
+            --in-bg: #1a2a1e;
+            --out-bg: #111a2e;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --safe-b: env(safe-area-inset-bottom, 0px);
+        }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        html { font-size: 15px; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: -apple-system, "SF Pro Text", "PingFang SC", "Helvetica Neue", sans-serif;
+            background: var(--bg);
+            color: var(--txt);
+            line-height: 1.5;
+            padding: 0;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+        .app {
+            width: 100%;
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 12px 16px calc(12px + var(--safe-b));
+            min-height: 100vh;
+        }
+
+        /* ===== 卡片 ===== */
+        .card {
+            background: var(--card);
+            border: 1px solid var(--bd);
+            border-radius: var(--radius);
+            padding: 12px;
+            margin-bottom: 10px;
+        }
+        .card-title {
+            font-size: 13px; font-weight: 700; margin-bottom: 8px;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .card-title .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+        .dot-short { background: var(--accent); }
+        .dot-mid { background: var(--green); }
+        .dot-long { background: var(--purple); }
+        .dot-ex { background: var(--cyan); }
+
+        /* ===== 仓位合计卡片 ===== */
+        .summary-card {
+            background: linear-gradient(135deg, #0f1b33 0%, #111a2e 100%);
+            border: 1px solid var(--bd-hi);
+        }
+        .summary-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+        .summary-item {
+            background: var(--card2);
+            border: 1px solid var(--bd);
+            border-radius: var(--radius-sm);
+            padding: 8px 10px;
+        }
+        .summary-item.wide { grid-column: 1 / -1; }
+        .si-label { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
+        .si-formula { font-size: 11px; color: var(--muted); word-break: break-all; margin-bottom: 2px; }
+        .si-value { font-size: 18px; font-weight: 800; font-family: "SF Mono", ui-monospace, monospace; }
+        .si-value .si-limit { font-size: 13px; font-weight: 400; color: var(--muted); }
+        .si-value.short-c { color: var(--accent2); }
+        .si-value.mid-c { color: var(--green); }
+        .si-value.long-c { color: var(--purple); }
+        .si-value.total-c { color: var(--gold2); }
+        .si-bar { height: 4px; background: var(--bd); border-radius: 2px; margin-top: 4px; overflow: hidden; }
+        .si-bar-fill { height: 100%; border-radius: 2px; transition: width .3s ease; }
+        .bar-short { background: var(--accent); }
+        .bar-mid { background: var(--green); }
+        .bar-long { background: var(--purple); }
+        .bar-total { background: var(--gold); }
+
+        /* ===== 分类区标题 ===== */
+        .cat-header {
+            display: flex; align-items: center; gap: 6px;
+            margin-bottom: 6px; flex-wrap: nowrap;
+            overflow-x: auto;
+        }
+        .cat-header .cat-name { font-size: 13px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+        .cat-header .summary {
+            margin-left: auto;
+            font-size: 11px; color: var(--muted);
+            white-space: nowrap; flex-shrink: 0;
+        }
+        .cat-header .limit-wrap {
+            display: inline-flex; align-items: center; gap: 3px;
+            font-size: 11px; color: var(--muted);
+            white-space: nowrap; flex-shrink: 0;
+        }
+        .cat-header .limit-wrap input {
+            width: 52px; padding: 2px 4px; font-size: 12px;
+            border-radius: 4px; border: 1px solid var(--bd);
+            background: #0a1020; color: var(--gold2); font-weight: 700;
+            text-align: center; height: 24px; font-family: ui-monospace, monospace;
+        }
+
+        /* ===== 行：单行紧凑布局 ===== */
+        .row-one {
+            display: flex; flex-wrap: nowrap; align-items: center;
+            gap: 4px; padding: 4px 0;
+            border-bottom: 1px solid rgba(30,45,74,.4);
+            overflow-x: auto;
+        }
+        .row-one:last-child { border-bottom: none; }
+        tr.row--in-window td { background: var(--in-bg); }
+        tr.row--out-window td { background: var(--out-bg); }
+        .indent-row { padding-left: 8px; border-left: 2px solid var(--accent); margin-left: 4px; }
+        .row-one .lbl { font-size: 10px; color: var(--muted); white-space: nowrap; flex-shrink:0; }
+        .row-one .pct { font-size: 12px; color: var(--gold2); font-weight: 800; font-family: ui-monospace, monospace; white-space:nowrap; flex-shrink:0; }
+
+        /* ===== 输入框 ===== */
+        input.inp {
+            padding: 4px 6px; border-radius: var(--radius-sm);
+            border: 1px solid var(--bd); background: #0a1020;
+            color: var(--txt); font-size: 13px; height: 32px;
+            -webkit-appearance: none; appearance: none;
+        }
+        input.inp:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px rgba(59,130,246,.25); }
+        .inp-sym { width: 72px; min-width: 56px; max-width: 100px; flex: 0 1 auto; font-size: 13px; }
+        .inp-note { width: 56px; min-width: 44px; max-width: 80px; flex: 0 1 auto; font-size: 12px; color: var(--muted); }
+        input.inp.inp-pos {
+            width: 48px; min-width: 48px; max-width: 48px; flex: 0 0 48px;
+            color: var(--gold2); font-weight: 800; text-align: right;
+            font-family: ui-monospace, monospace; font-size: 13px;
+        }
+        .inp-lim { width: 52px; min-width: 52px; max-width: 52px; flex: 0 0 52px; }
+        .inp-time { width: auto; min-width: 70px; max-width: 90px; flex: 0 0 auto; font-size: 11px; }
+        .inp-amt { width: 58px; min-width: 58px; max-width: 58px; flex: 0 0 58px; color: var(--muted); font-size: 11px; font-family: ui-monospace, monospace; text-align: right; border-color: transparent; background: transparent; }
+
+        /* ===== 按钮 ===== */
+        .btn {
+            min-height: 28px; padding: 0 7px; border-radius: var(--radius-sm);
+            border: 1px solid var(--bd); background: #1a2540; color: var(--txt);
+            font-size: 11px; cursor: pointer; white-space: nowrap;
+            transition: background .15s, border-color .15s; flex-shrink: 0;
+        }
+        .btn:active { transform: scale(.96); }
+        .btn-primary { background: var(--accent); border-color: #2563eb; color: #fff; }
+        .btn-danger { background: #7f1d1d; border-color: #991b1b; color: #fff; }
+        .btn-sm { min-height: 26px; padding: 0 5px; font-size: 11px; }
+        .btn-add { width: 100%; margin-top: 6px; }
+
+        /* ===== 时段选择 ===== */
+        .sch-wrap { display: inline-flex; align-items: center; gap: 3px; flex-wrap: nowrap; }
+        .sch-dd { position: relative; flex: 0 0 auto; }
+        .sch-dd-btn {
+            height: 26px; min-width: 72px; max-width: 120px;
+            padding: 0 4px; border-radius: 4px;
+            border: 1px solid var(--bd); background: #0a1020;
+            color: var(--txt); font-size: 11px; font-family: inherit;
+            text-align: left; cursor: pointer;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .sch-dd-btn:hover { border-color: var(--accent); }
+        .sch-day-pop {
+            position: fixed; z-index: 2147480000; display: none;
+            min-width: 130px; padding: 8px;
+            background: #0c1220; border: 1px solid var(--accent);
+            border-radius: var(--radius-sm);
+            box-shadow: 0 12px 40px rgba(0,0,0,.8);
+        }
+        .sch-day-pop--vis { display: block; }
+        .sch-day-pop-inner { display: flex; flex-direction: column; gap: 4px; }
+        .sch-day-pop-btn {
+            width: 100%; padding: 7px 8px; border-radius: 4px;
+            border: 1px solid var(--bd); background: var(--card);
+            color: var(--txt); font-size: 12px; font-family: inherit;
+            text-align: left; cursor: pointer;
+        }
+        .sch-day-pop-btn--on {
+            background: linear-gradient(135deg, #1d4ed8, #1e40af);
+            border-color: #60a5fa; color: #fff; font-weight: 700;
+        }
+
+        /* ===== 备注历史下拉 ===== */
+        .note-hist-pop {
+            position: fixed; z-index: 2147480001; display: none;
+            min-width: 100px; max-width: 220px; max-height: 180px; overflow-y: auto;
+            padding: 6px; background: #0c1220; border: 1px solid var(--accent);
+            border-radius: var(--radius-sm); box-shadow: 0 12px 40px rgba(0,0,0,.8);
+        }
+        .note-hist-pop--vis { display: block; }
+        .note-hist-pop-inner { display: flex; flex-direction: column; gap: 3px; }
+        .note-hist-pop-btn {
+            width: 100%; padding: 6px 8px; border-radius: 4px;
+            border: 1px solid var(--bd); background: var(--card);
+            color: var(--txt); font-size: 12px; font-family: inherit;
+            text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .note-hist-pop-btn:hover { border-color: var(--accent); background: #1a2540; }
+        .note-hist-empty { font-size: 11px; color: var(--muted); padding: 6px 8px; }
+
+        /* ===== 备注可选文本列表 ===== */
+        .note-opt-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; min-height: 24px; }
+        .note-opt-tag {
+            display: inline-block; padding: 3px 8px; border-radius: 4px;
+            border: 1px solid var(--bd); background: var(--card2);
+            font-size: 11px; color: var(--txt);
+        }
+
+        /* ===== 汇总条 ===== */
+        .grand-bar {
+            background: linear-gradient(135deg, #12213a, #0e1a2e);
+            border: 1px solid var(--bd-hi);
+            border-radius: var(--radius); padding: 10px; margin-top: 8px;
+        }
+        .grand-bar .line { font-size: 12px; color: #c8d4e8; margin-top: 4px; }
+        .hl-num { color: var(--gold2); font-weight: 800; font-size: 1.1em; }
+
+        /* ===== 工具栏 ===== */
+        .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+        .field { display: flex; flex-direction: column; gap: 3px; flex: 1 1 140px; min-width: 120px; }
+        .field label { font-size: 10px; color: var(--muted); }
+        .readonly-box {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 0 8px; height: 36px;
+            border-radius: var(--radius-sm); border: 1px dashed var(--bd);
+            background: #0a1020; font-weight: 800; color: var(--gold2);
+            font-size: 13px; font-family: ui-monospace, monospace;
+        }
+
+        /* ===== 数据区（合并） ===== */
+        .data-section { padding: 0; overflow: hidden; }
+        .data-section .data-block { padding: 12px; border-bottom: 1px solid var(--bd); }
+        .data-section .data-block:last-child { border-bottom: none; }
+        .data-section .summary-card { border: none; border-radius: 0; margin: 0; background: transparent; }
+        .data-section .grand-bar { border-radius: 0; margin: 0; border-left: none; border-right: none; }
+
+        /* ===== 饼图 ===== */
+        .pie-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 8px; }
+        .pie-legend { font-size: 11px; color: var(--muted); line-height: 1.6; min-width: 160px; }
+
+        /* ===== 导入导出 ===== */
+        .io-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+        .io-ta {
+            width: 100%; min-height: 100px; margin-top: 6px; padding: 8px;
+            border-radius: var(--radius-sm); border: 1px solid var(--bd);
+            background: #0a1020; color: var(--txt); font-size: 11px;
+            font-family: ui-monospace, monospace; resize: vertical;
+        }
+        .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0,0,0,0); }
+        .hint { font-size: 10px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+        .mono { font-family: ui-monospace, monospace; }
+        table.data { width: 100%; border-collapse: collapse; }
+
+        /* ===== 底部安全区 ===== */
+        .bottom-safe { height: var(--safe-b); }
+
+        /* ===== 移动端微调 ===== */
+        @media (max-width: 420px) {
+            html { font-size: 14px; }
+            .app { padding: 8px 4px calc(8px + var(--safe-b)); }
+            .card { padding: 8px 6px; }
+            .summary-grid { gap: 6px; }
+            .si-value { font-size: 15px; }
+            .row-one { gap: 2px; }
+            .inp-sym { width: 56px; min-width: 44px; max-width: 72px; }
+            .inp-note { width: 44px; min-width: 36px; max-width: 60px; font-size: 11px; }
+            input.inp.inp-pos { width: 42px; min-width: 42px; max-width: 42px; flex: 0 0 42px; }
+            .inp-amt { width: 48px; min-width: 48px; max-width: 48px; flex: 0 0 48px; font-size: 10px; }
+            .sch-dd-btn { min-width: 60px; font-size: 9px; }
+            .inp-time { min-width: 60px; max-width: 72px; font-size: 10px; }
+            .btn-sm { padding: 0 3px; font-size: 10px; }
+        }
+        @media (min-width: 768px) {
+            .app { padding: 16px 24px; }
+        }
+        @media (min-width: 1200px) {
+            .app { padding: 16px 32px; }
+        }
+    </style>
+<link rel="stylesheet" href="https://fonts.bytedance.com/dfd/api/v1/css?family=DOUYINSANSBOLD-GB:500&amp;display=swap&amp;t=fd8d3e33-ea5c-40c1-a38b-bf6529186903"></head>
 <body>
-  <!-- 游戏渲染画布 -->
-  <canvas id="gameCanvas"></canvas>
-
-  <!-- 十字准星 -->
-  <div id="crosshair">+</div>
-
-  <!-- 当前选中方块名称提示 -->
-  <div id="selectedBlockName">草地</div>
-
-  <!-- 底部物品栏 -->
-  <div id="hotbar"></div>
-
-  <!-- 目标方块提示 -->
-  <div id="blockHighlight"></div>
-
-  <!-- 调试信息 -->
-  <div id="debugInfo"></div>
-
-  <!-- 右上角操作说明面板（桌面端常驻） -->
-  <div id="controlsPanel" class="desktop-only">
-    <div class="controls-trigger">?</div>
-    <div class="controls-body">
-      <div class="control-row"><span class="key">W A S D</span><span>移动</span></div>
-      <div class="control-row"><span class="key">鼠标</span><span>视角旋转</span></div>
-      <div class="control-row"><span class="key">左键</span><span>放置方块</span></div>
-      <div class="control-row"><span class="key">右键</span><span>破坏方块</span></div>
-      <div class="control-row"><span class="key">空格</span><span>跳跃</span></div>
-      <div class="control-row"><span class="key">1-6</span><span>选择方块</span></div>
-      <div class="control-row"><span class="key">滚轮</span><span>切换方块</span></div>
-      <div class="control-row"><span class="key">ESC</span><span>暂停</span></div>
+<div class="app" id="appRoot">
+    <!-- 云端同步状态栏 -->
+    <div id="syncBar" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 12px;background:rgba(59,130,246,.12);border-radius:0 0 var(--radius-sm) var(--radius-sm);font-size:11px;color:var(--muted);position:sticky;top:0;z-index:100;">
+        <span id="syncIcon" style="font-size:13px;">&#9729;</span>
+        <span id="syncText">正在连接云端...</span>
     </div>
-  </div>
-
-  <!-- 加载进度 -->
-  <div id="loadingBar">
-    <div class="loading-text">生成世界中...</div>
-    <div class="loading-progress"><div class="loading-fill" id="loadingFill"></div></div>
-  </div>
-
-  <!-- 暂停界面 -->
-  <div id="pauseScreen">
-    <div class="pause-text">暂停</div>
-    <div class="pause-hint">点击继续游戏</div>
-  </div>
-
-  <!-- 开始界面 -->
-  <div id="startScreen">
-    <div class="start-title">像素方块世界</div>
-    <div class="start-subtitle">VOXEL BLOCK WORLD</div>
-    <div class="start-hint">点击开始游戏</div>
-    <div class="controls-info desktop-only">
-      <h3>操作说明</h3>
-      <div class="control-row"><span class="key">W A S D</span><span>移动</span></div>
-      <div class="control-row"><span class="key">鼠标</span><span>视角旋转</span></div>
-      <div class="control-row"><span class="key">空格</span><span>跳跃</span></div>
-      <div class="control-row"><span class="key">左键</span><span>放置方块</span></div>
-      <div class="control-row"><span class="key">右键</span><span>破坏方块</span></div>
-      <div class="control-row"><span class="key">1-6</span><span>选择方块</span></div>
-      <div class="control-row"><span class="key">滚轮</span><span>切换方块</span></div>
-      <div class="control-row"><span class="key">ESC</span><span>暂停</span></div>
-      <div class="control-row"><span class="key">= / Ctrl+滚轮上</span><span>放大画面</span></div>
-      <div class="control-row"><span class="key">- / Ctrl+滚轮下</span><span>缩小画面</span></div>
-      <div class="control-row"><span class="key">0</span><span>重置视野</span></div>
+    <!-- 短线（置顶模块1） -->
+    <div class="card">
+        <div class="cat-header">
+            <span class="dot dot-short"></span>
+            <span class="cat-name">短线</span>
+            <span class="limit-wrap">上限 <input type="number" class="inp inp-lim mono" id="lim-1" step="0.01" min="0" max="1000"> %</span>
+            <div class="summary" id="sum-1">仓位小计：<strong class="hl-num">0</strong> %　金额小计：<strong class="hl-num">0</strong> ￥</div>
+        </div>
+        <div id="mount-1"></div>
+        <button type="button" class="btn btn-sm btn-add" data-add-l2="1">+ 添加标的</button>
     </div>
-  </div>
 
-  <!-- 移动端触控 UI -->
-  <div id="mobileControls" style="display:none;">
-    <!-- 虚拟摇杆（左下角） -->
-    <div id="joystickZone">
-      <div id="joystickThumb"></div>
+    <!-- 中线（置顶模块2） -->
+    <div class="card">
+        <div class="cat-header">
+            <span class="dot dot-mid"></span>
+            <span class="cat-name">中线</span>
+            <span class="limit-wrap">上限 <input type="number" class="inp inp-lim mono" id="lim-2" step="0.01" min="0" max="1000"> %</span>
+            <div class="summary" id="sum-2">仓位小计：<strong class="hl-num">0</strong> %　金额小计：<strong class="hl-num">0</strong> ￥</div>
+        </div>
+        <div id="mount-2"></div>
+        <button type="button" class="btn btn-sm btn-add" data-add-l2="2">+ 添加标的</button>
     </div>
-    <!-- 右侧操作按钮 -->
-    <div id="actionButtons">
-      <button id="btnJump" class="action-btn">跳</button>
-      <button id="btnBreak" class="action-btn">拆</button>
-      <button id="btnPlace" class="action-btn">放</button>
-    </div>
-    <!-- 移动端方块选择栏 -->
-    <div id="mobileHotbar"></div>
-  </div>
 
-  <!-- 游戏主模块 -->
-  <script type="module" src="/js/game.js"></script>
-</body>
-</html>
+    <!-- 长线（置顶模块3） -->
+    <div class="card">
+        <div class="cat-header">
+            <span class="dot dot-long"></span>
+            <span class="cat-name">长线</span>
+            <span class="limit-wrap">上限 <input type="number" class="inp inp-lim mono" id="lim-3" step="0.01" min="0" max="1000"> %</span>
+            <div class="summary" id="sum-3">仓位小计：<strong class="hl-num">0</strong> %　金额小计：<strong class="hl-num">0</strong> ￥</div>
+        </div>
+        <div id="mount-3"></div>
+        <button type="button" class="btn btn-sm btn-add" data-add-l2="3">+ 添加标的</button>
+    </div>
+
+    <!-- 附加记录 -->
+    <div class="card">
+        <div class="cat-header">
+            <span class="dot dot-ex"></span>
+            <span class="cat-name">附加记录（不计入三大类）</span>
+        </div>
+        <p class="hint" style="padding:0 0 6px;">只有名称、时段、金额；无仓位%，不计入三大类小计与占比图。</p>
+        <div id="mount-ex"></div>
+        <button type="button" class="btn btn-primary btn-sm btn-add" id="btnExAdd">+ 添加一行</button>
+    </div>
+
+    <!-- 数据 -->
+    <div class="card data-section">
+        <div class="data-block summary-card" id="posSummaryCard">
+            <div class="card-title"><span class="dot" style="background:var(--gold);"></span>仓位合计</div>
+            <div class="summary-grid" id="posSummaryGrid"></div>
+        </div>
+        <div class="data-block grand-bar">
+            <strong style="font-size:12px;">持仓汇总（三大类合计，不含附加）</strong>
+            <div id="grandInner" class="line">仓位总计：<strong class="hl-num">0</strong> %　持仓金额总计：<strong class="hl-num">0</strong> ￥</div>
+        </div>
+        <div class="data-block">
+            <div class="card-title">全局设置</div>
+            <div class="toolbar">
+                <div class="field">
+                    <label for="gTotalMain">总可用金额 (￥)</label>
+                    <input class="inp" id="gTotalMain" type="number" step="0.01" inputmode="decimal" style="width:100%;">
+                </div>
+                <div class="field">
+                    <label>持仓金额总计</label>
+                    <div id="roAmtTotal" class="readonly-box mono" style="width:100%;">0 ￥</div>
+                </div>
+                <div class="field">
+                    <label>仓位总计</label>
+                    <div id="roPosTotal" class="readonly-box mono" style="width:100%;">0 %</div>
+                </div>
+                <div class="field">
+                    <label>剩余可用</label>
+                    <div id="roRestAvail" class="readonly-box mono" style="width:100%;">100000 ￥</div>
+                </div>
+                <div class="field">
+                    <label for="gStep">仓位步长 (≥0.01)</label>
+                    <input class="inp" id="gStep" type="number" step="0.01" min="0.01" inputmode="decimal" style="width:100%;">
+                </div>
+            </div>
+            <p class="hint">剩余可用 = 总可用金额 − 持仓金额总计（&lt;0 表示超配）</p>
+        </div>
+        <div class="data-block">
+            <div class="card-title">备注可选文本</div>
+            <div class="io-row" style="margin-top:0;align-items:center;">
+                <input class="inp" id="noteOptInput" type="text" placeholder="输入可选备注" style="flex:1;min-width:120px;">
+                <button type="button" class="btn btn-sm btn-primary" id="btnNoteOptAdd">添加</button>
+            </div>
+            <div class="note-opt-list" id="noteOptList"></div>
+            <p class="hint">最多 20 条；超出时自动删除最早添加的条目。备注框点击可从此列表选择。</p>
+        </div>
+        <div class="data-block">
+            <div class="card-title">仓位占比图</div>
+            <div class="pie-wrap">
+                <svg id="pieSvg" width="160" height="160" viewBox="-1 -1 2 2" aria-label="仓位占比饼图"></svg>
+                <div class="pie-legend" id="pieLegend"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 导入导出 -->
+    <div class="card" id="ioPanel">
+        <div class="card-title">导入导出</div>
+        <div class="io-row">
+            <button type="button" class="btn btn-sm" id="btnExport" title="导出">导出</button>
+            <button type="button" class="btn btn-sm" id="btnImport" title="从文件导入">从文件导入</button>
+            <button type="button" class="btn btn-sm btn-primary" id="btnImportText" title="从文本框导入">从文本框导入</button>
+            <input type="file" id="fileImp" class="visually-hidden" accept=".json,application/json,text/plain">
+        </div>
+        <textarea id="ioJsonTa" class="io-ta" spellcheck="false" autocomplete="off" placeholder="粘贴 JSON 文本后点击「从文本框导入」，或点击「导出」将当前数据写入此处"></textarea>
+        <p class="hint">导入会覆盖全部数据，请先导出备份。选中仓位输入框时可用鼠标滚轮微调仓位。</p>
+    </div>
+
+    <div class="bottom-safe"></div>
+</div>
+
+<!-- 星期选择浮层 -->
+<div id="schDayPop" class="sch-day-pop" aria-hidden="true">
+    <div class="sch-day-pop-inner">
+        <button type="button" class="sch-day-pop-btn" data-pop-day="1">周一</button>
+        <button type="button" class="sch-day-pop-btn" data-pop-day="2">周二</button>
+        <button type="button" class="sch-day-pop-btn" data-pop-day="3">周三</button>
+        <button type="button" class="sch-day-pop-btn" data-pop-day="4">周四</button>
+        <button type="button" class="sch-day-pop-btn" data-pop-day="5">周五</button>
+        <button type="button" class="sch-day-pop-btn" data-pop-day="6">周六</button>
+        <button type="button" class="sch-day-pop-btn" data-pop-day="7">周日</button>
+    </div>
+</div>
+<datalist id="noteHistList"></datalist>
+<div id="noteHistPop" class="note-hist-pop" aria-hidden="true">
+    <div class="note-hist-pop-inner"></div>
+</div>
+
+<script>
+// ========================================================================
+//  仓位管理器 — 核心逻辑
+// ========================================================================
+const STORAGE_KEY = "trading_tracker_v5";
+const DEVICE_ID_KEY = "pos_mgr_device_id";
+const DEFAULT_WEEKS = [1,2,3,4,5];
+const DEFAULT_START = "09:30";
+const DEFAULT_END = "15:00";
+
+/* ---- 云端同步模块 ---- */
+const CloudSync = (() => {
+    let deviceId = '';
+    let syncTimer = null;
+    let isOnline = false;
+    let lastSyncTime = null;
+
+    // 获取或创建设备唯一ID
+    function getDeviceId() {
+        let id = localStorage.getItem(DEVICE_ID_KEY);
+        if (!id) {
+            id = 'dev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
+            localStorage.setItem(DEVICE_ID_KEY, id);
+        }
+        return id;
+    }
+
+    // 更新同步状态栏UI
+    function updateUI(status, text) {
+        const icon = document.getElementById('syncIcon');
+        const txt = document.getElementById('syncText');
+        if (!icon || !txt) return;
+        txt.textContent = text;
+        switch (status) {
+            case 'syncing':
+                icon.innerHTML = '&#8635;'; // 旋转箭头
+                icon.style.color = '#60a5fa';
+                break;
+            case 'ok':
+                icon.innerHTML = '&#10003;'; // 勾
+                icon.style.color = '#22c55e';
+                break;
+            case 'error':
+                icon.innerHTML = '&#9888;'; // 警告
+                icon.style.color = '#f59e0b';
+                break;
+            case 'offline':
+                icon.innerHTML = '&#9729;'; // 云
+                icon.style.color = '#6b7280';
+                break;
+            default:
+                icon.innerHTML = '&#9729;';
+                icon.style.color = '#6b7280';
+        }
+    }
+
+    // 上传数据到云端
+    async function upload(data) {
+        try {
+            updateUI('syncing', '正在同步...');
+            const res = await fetch('/api/portfolio', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ device_id: deviceId, data: data })
+            });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const result = await res.json();
+            if (!result.success) throw new Error(result.error || '保存失败');
+            isOnline = true;
+            lastSyncTime = Date.now();
+            updateUI('ok', '已同步 ' + new Date().toLocaleTimeString());
+        } catch (e) {
+            isOnline = false;
+            updateUI('offline', '离线模式 · 数据仅存本地');
+            console.warn('[CloudSync] 上传失败:', e.message);
+        }
+    }
+
+    // 从云端下载数据
+    async function download() {
+        try {
+            updateUI('syncing', '正在加载云端数据...');
+            const res = await fetch('/api/portfolio/' + encodeURIComponent(deviceId));
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const result = await res.json();
+            if (!result.success) throw new Error(result.error || '加载失败');
+            isOnline = true;
+            lastSyncTime = Date.now();
+            if (result.data) {
+                updateUI('ok', '已加载云端数据 ' + new Date().toLocaleTimeString());
+                return result.data;
+            } else {
+                updateUI('ok', '云端暂无数据');
+                return null;
+            }
+        } catch (e) {
+            isOnline = false;
+            updateUI('offline', '离线模式 · 使用本地数据');
+            console.warn('[CloudSync] 下载失败:', e.message);
+            return null;
+        }
+    }
+
+    // 防抖同步上传（数据变化后 2 秒自动上传）
+    function debouncedUpload(data) {
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(() => upload(data), 2000);
+    }
+
+    // 初始化：加载设备ID，尝试从云端拉取数据
+    async function init() {
+        deviceId = getDeviceId();
+        const cloudData = await download();
+        return cloudData;
+    }
+
+    // 强制同步（手动触发）
+    async function forceSync(data) {
+        clearTimeout(syncTimer);
+        await upload(data);
+    }
+
+    return { init, debouncedUpload, forceSync, updateUI, get isOnline() { return isOnline; } };
+})();
+
+
+/* ---- 工具函数 ---- */
+function makeId() { return Date.now() + "_" + Math.random().toString(36).slice(2,8); }
+function round2(n) { return Math.round((Number(n) + Number.EPSILON) * 100) / 100; }
+function toNum(v) { const x = Number(String(v).replace(/[%￥]/g,"").trim()); return Number.isFinite(x) ? x : NaN; }
+function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+
+function timeToMinutes(hhmm) {
+    const m = String(hhmm||"").trim().match(/^(\d{1,2}):(\d{2})$/);
+    if (!m) return null;
+    const hh=+m[1], mm=+m[2];
+    return (hh>=0&&hh<=23&&mm>=0&&mm<=59) ? hh*60+mm : null;
+}
+function jsWeekdayToCn(d) { return d===0?7:d; }
+
+function isInSchedule(now, sch) {
+    const wd = jsWeekdayToCn(now.getDay());
+    const days = Array.isArray(sch.weekdays) ? sch.weekdays : [];
+    if (!days.includes(wd)) return false;
+    const s = timeToMinutes(sch.startTime), e = timeToMinutes(sch.endTime);
+    if (s===null||e===null) return false;
+    const cur = now.getHours()*60+now.getMinutes();
+    return s<=e ? (cur>=s&&cur<=e) : (cur>=s||cur<=e);
+}
+
+function defaultSchedule(fb) {
+    fb = fb && typeof fb==="object" ? fb : {};
+    let wd = Array.isArray(fb.weekdays) ? fb.weekdays.map(Number).filter(d=>d>=1&&d<=7) : DEFAULT_WEEKS.slice();
+    if (!wd.length) wd = DEFAULT_WEEKS.slice();
+    return {
+        weekdays: wd.slice().sort((a,b)=>a-b),
+        startTime: typeof fb.startTime==="string"&&timeToMinutes(fb.startTime)!=null ? fb.startTime : DEFAULT_START,
+        endTime: typeof fb.endTime==="string"&&timeToMinutes(fb.endTime)!=null ? fb.endTime : DEFAULT_END,
+    };
+}
+
+function emptySlot() { return { note:"", pos:"" }; }
+function emptyChildNode(fb) {
+    return { id:makeId(), symbol:"", slots:[emptySlot(),emptySlot(),emptySlot()], schedule:defaultSchedule(fb) };
+}
+function emptyNode(fb) {
+    return { id:makeId(), symbol:"", slots:[emptySlot(),emptySlot(),emptySlot()], children:[], schedule:defaultSchedule(fb) };
+}
+
+function defaultTree(fb) {
+    return { "1": fourEmpty(fb), "2": fourEmpty(fb), "3": fourEmpty(fb) };
+}
+function fourEmpty(fb) { return [emptyNode(fb),emptyNode(fb),emptyNode(fb),emptyNode(fb)]; }
+
+function defaultState() {
+    return {
+        version:5, globalTotalForTree:100000, positionStep:1,
+        limits:{"1":10,"2":40,"3":100},
+        tree:defaultTree({}), excluded:[], noteOptions:[],
+    };
+}
+
+/* ---- 存储 ---- */
+let state, saveTimer=null;
+function debouncedSave() { clearTimeout(saveTimer); saveTimer=setTimeout(()=>saveState(state),500); }
+function saveState(st) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); } catch(e) { /* 静默 */ }
+    // 同步到云端（防抖上传）
+    CloudSync.debouncedUpload(st);
+}
+
+function loadState() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY)
+            || localStorage.getItem("trading_tracker_v4")
+            || localStorage.getItem("trading_tracker_v3")
+            || localStorage.getItem("trading_tracker_v1");
+        if (!raw) return defaultState();
+        const obj = JSON.parse(raw);
+        if (obj.version>=5 && obj.tree) return parseStateV5(obj) || defaultState();
+        if (obj.tree) return parseStateV5(obj) || defaultState();
+        return defaultState();
+    } catch(e) { return defaultState(); }
+}
+
+function parseStateV5(obj) {
+    const st = defaultState();
+    st.globalTotalForTree = Number.isFinite(Number(obj.globalTotalForTree)) ? Number(obj.globalTotalForTree) : Number(obj.globalTotal)||st.globalTotalForTree;
+    let step = Number(obj.positionStep);
+    if (!Number.isFinite(step)||step<0.01) step=1;
+    st.positionStep = round2(step);
+    if (obj.limits && typeof obj.limits==="object") {
+        st.limits["1"] = Number.isFinite(Number(obj.limits["1"])) ? Number(obj.limits["1"]) : 10;
+        st.limits["2"] = Number.isFinite(Number(obj.limits["2"])) ? Number(obj.limits["2"]) : 40;
+        st.limits["3"] = Number.isFinite(Number(obj.limits["3"])) ? Number(obj.limits["3"]) : 100;
+    }
+    if (obj.tree && typeof obj.tree==="object") {
+        for (const k of ["1","2","3"]) st.tree[k] = normalizeTreeLevel(obj.tree[k], {});
+    }
+    if (Array.isArray(obj.excluded)) {
+        st.excluded = obj.excluded.map(r => ({
+            id: r&&r.id ? String(r.id) : makeId(),
+            symbol: String(r&&r.symbol!=null ? r.symbol : ""),
+            amount: r&&r.amount!=null&&r.amount!=="" ? String(r.amount) : r&&r.pos!=null ? String(r.pos) : "",
+            schedule: r&&r.schedule&&typeof r.schedule==="object" ? defaultSchedule(r.schedule) : defaultSchedule({}),
+        }));
+    }
+    if (Array.isArray(obj.noteOptions)) {
+        st.noteOptions = obj.noteOptions.map(String).filter(Boolean).slice(-20);
+    } else if (Array.isArray(obj.noteHistory)) {
+        st.noteOptions = obj.noteHistory.map(String).filter(Boolean).slice(-20);
+    }
+    return st;
+}
+
+function normalizeTreeLevel(arr, rootFb) {
+    if (!Array.isArray(arr)||!arr.length) return fourEmpty(rootFb);
+    return arr.map(n => normalizeNode(n, rootFb));
+}
+function ensure3Slots(slots) {
+    const out = [emptySlot(), emptySlot(), emptySlot()];
+    const src = Array.isArray(slots) ? slots : [];
+    for (let i = 0; i < 3; i++) {
+        const s = src[i];
+        if (!s) continue;
+        out[i] = { note: s.note != null ? String(s.note) : "", pos: s.pos != null && s.pos !== "" ? String(s.pos) : "" };
+    }
+    return out;
+}
+function normalizeChild(c, rootFb) {
+    if (!c||typeof c!=="object") return emptyChildNode(rootFb);
+    const sch = c.schedule&&typeof c.schedule==="object"?defaultSchedule(c.schedule):defaultSchedule(rootFb);
+    if (Array.isArray(c.slots)) {
+        return { id:c.id?String(c.id):makeId(), symbol:String(c.symbol!=null?c.symbol:""), slots:ensure3Slots(c.slots), schedule:sch };
+    }
+    const slots = ensure3Slots([]);
+    slots[0] = { note: c.note!=null?String(c.note):String(c.symbol||""), pos: c.pos!=null&&c.pos!==""?String(c.pos):"" };
+    return { id:c.id?String(c.id):makeId(), symbol:String(c.symbol!=null?c.symbol:""), slots:slots, schedule:sch };
+}
+function normalizeNode(n, rootFb) {
+    if (!n||typeof n!=="object") return emptyNode(rootFb);
+    const sch = n.schedule&&typeof n.schedule==="object" ? defaultSchedule(n.schedule) : defaultSchedule(rootFb);
+    const children = Array.isArray(n.children) ? n.children.map(c => normalizeChild(c, rootFb)) : [];
+    if (Array.isArray(n.slots)) {
+        return { id:n.id?String(n.id):makeId(), symbol:String(n.symbol!=null?n.symbol:""), slots:ensure3Slots(n.slots), children:children, schedule:sch };
+    }
+    const slots = ensure3Slots([]);
+    slots[0] = { note: n.note != null ? String(n.note) : "", pos: n.pos != null && n.pos !== "" ? String(n.pos) : "" };
+    return { id:n.id?String(n.id):makeId(), symbol:String(n.symbol!=null?n.symbol:""), slots:slots, children:children, schedule:sch };
+}
+
+state = loadState();
+
+// 云端同步初始化：尝试从云端拉取最新数据，若云端有数据则合并/覆盖本地
+(async function initCloudSync() {
+    try {
+        const cloudData = await CloudSync.init();
+        if (cloudData && typeof cloudData === 'object') {
+            // 云端数据优先：如果云端有数据，用云端数据覆盖本地
+            const parsed = parseStateV5(cloudData);
+            if (parsed) {
+                state = parsed;
+                saveState(state);
+                if (typeof render === 'function') render();
+            }
+        }
+    } catch (e) {
+        console.warn('[init] 云端同步初始化失败，使用本地数据:', e.message);
+    }
+})();
+if (!Array.isArray(state.noteOptions)) state.noteOptions = [];
+for (const c of ["1","2","3"]) {
+    for (const n of state.tree[c]) {
+        if (!Array.isArray(n.children)) n.children = [];
+        if (!Array.isArray(n.slots)) n.slots = [emptySlot(), emptySlot(), emptySlot()];
+        for (const ch of n.children) {
+            if (!Array.isArray(ch.slots)) {
+                ch.slots = ensure3Slots([]);
+                if (ch.note != null || ch.pos != null) ch.slots[0] = { note: String(ch.note||""), pos: ch.pos != null ? String(ch.pos) : "" };
+            }
+            if (ch.symbol == null) ch.symbol = "";
+        }
+    }
+}
+
+/* ---- 仓位计算 ---- */
+function calcAmtTree(posStr) {
+    const g=Number(state.globalTotalForTree), p=toNum(posStr);
+    if (!Number.isFinite(g)||!Number.isFinite(p)||String(posStr).trim()==="") return null;
+    return round2(g*(p/100));
+}
+
+function findInTree(cat, id) {
+    for (let i=0;i<state.tree[cat].length;i++) {
+        const n=state.tree[cat][i];
+        if (n.id===id) return {node:n, parent:null};
+        for (let j=0;j<(n.children||[]).length;j++) {
+            const ch=n.children[j];
+            if (ch.id===id) return {node:ch, parent:n};
+        }
+    }
+    return null;
+}
+function getSlot(node, idx) {
+    if (!node.slots) node.slots = [emptySlot(), emptySlot(), emptySlot()];
+    return node.slots[idx];
+}
+
+function walkAllPositions(cat, fn) {
+    for (const n of state.tree[cat]) {
+        for (let i = 0; i < 3; i++) fn(getSlot(n, i));
+        for (const ch of (n.children || [])) {
+            for (let i = 0; i < 3; i++) fn(getSlot(ch, i));
+        }
+    }
+}
+
+/* 仓位公式明细：收集所有非空仓位值 */
+function posFormulaParts(cat) {
+    const parts = [];
+    walkAllPositions(cat, (item) => {
+        const p = toNum(item.pos);
+        if (Number.isFinite(p) && String(item.pos).trim() !== "") parts.push(round2(p));
+    });
+    return parts;
+}
+
+function sumCategory(cat) {
+    let sp=0, sa=0;
+    walkAllPositions(cat, (item) => {
+        const p=toNum(item.pos);
+        if (Number.isFinite(p)&&String(item.pos).trim()!=="") {
+            sp=round2(sp+p);
+            const a=calcAmtTree(item.pos);
+            if(a!=null) sa=round2(sa+a);
+        }
+    });
+    return {sp, sa};
+}
+
+function sumCatPosIfReplace(cat, nodeId, slotIdx, newPosStr) {
+    const f=findInTree(cat,nodeId); if(!f) return NaN;
+    const slot=getSlot(f.node, slotIdx);
+    const old=slot.pos; slot.pos=newPosStr;
+    const sp=sumCategory(cat).sp; slot.pos=old;
+    return sp;
+}
+function posChangeAllowed(cat, nodeId, slotIdx, newPosStr) {
+    const lim=Number(state.limits[cat]), L=Number.isFinite(lim)?lim:100;
+    const after=sumCatPosIfReplace(cat,nodeId,slotIdx,newPosStr);
+    return Number.isFinite(after)&&after<=L+1e-9;
+}
+function bumpPosAt(cat, nodeId, slotIdx, deltaSign) {
+    const f=findInTree(cat,nodeId); if(!f) return false;
+    const slot=getSlot(f.node, slotIdx);
+    const np=bumpPosStr(slot.pos, deltaSign);
+    if(!posChangeAllowed(cat,nodeId,slotIdx,np)) return false;
+    slot.pos=np; return np;
+}
+function effectiveStep() { const s=Number(state.positionStep); return (Number.isFinite(s)&&s>=0.01)?round2(s):1; }
+function bumpPosStr(posStr, deltaSign) {
+    const step=Math.max(effectiveStep(),0.01);
+    let cur=toNum(posStr); if(!Number.isFinite(cur)||String(posStr).trim()==="") cur=0;
+    return String(round2(cur+deltaSign*step));
+}
+
+/* ---- 同步全局输入 ---- */
+function syncLimitsFromDom() {
+    state.globalTotalForTree = Number(document.getElementById("gTotalMain").value)||0;
+    let st=Number(document.getElementById("gStep").value);
+    if(!Number.isFinite(st)||st<0.01) st=0.01;
+    state.positionStep=round2(st);
+    state.limits["1"]=Number(document.getElementById("lim-1").value)||0;
+    state.limits["2"]=Number(document.getElementById("lim-2").value)||0;
+    state.limits["3"]=Number(document.getElementById("lim-3").value)||0;
+}
+function applyLimitsToDom() {
+    document.getElementById("gTotalMain").value=String(state.globalTotalForTree);
+    document.getElementById("gStep").value=String(state.positionStep);
+    document.getElementById("lim-1").value=String(state.limits["1"]);
+    document.getElementById("lim-2").value=String(state.limits["2"]);
+    document.getElementById("lim-3").value=String(state.limits["3"]);
+}
+
+/* ---- 星期选择 ---- */
+let schPopWrap=null;
+function weekdayPickLabel(wd) {
+    const dn=["","周一","周二","周三","周四","周五","周六","周日"];
+    const s=Array.isArray(wd)?wd.map(Number).filter(d=>d>=1&&d<=7).sort((a,b)=>a-b):[];
+    return s.length?s.map(d=>dn[d]).join("、"):"选择星期…";
+}
+
+function closeSchDayPop() {
+    const pop=document.getElementById("schDayPop");
+    if(pop){ pop.classList.remove("sch-day-pop--vis"); pop.setAttribute("aria-hidden","true"); }
+    if(schPopWrap){ const b=schPopWrap.querySelector("[data-sch-dd-toggle]"); if(b) b.setAttribute("aria-expanded","false"); }
+    schPopWrap=null;
+}
+function syncSchDayPopButtonStyles() {
+    const pop=document.getElementById("schDayPop"); if(!pop||!schPopWrap) return;
+    const sch=readSch(schPopWrap), wd=sch?sch.weekdays:[];
+    for(let d=1;d<=7;d++){const b=pop.querySelector('[data-pop-day="'+d+'"]');if(b) b.classList.toggle("sch-day-pop-btn--on",wd.indexOf(d)>=0);}
+}
+function positionSchDayPop(anchorBtn) {
+    const pop=document.getElementById("schDayPop"); if(!pop) return;
+    const r=anchorBtn.getBoundingClientRect(), pad=8, estH=300;
+    let top=r.bottom+4;
+    if(top+estH>window.innerHeight-pad) top=Math.max(pad, r.top-estH-4);
+    pop.style.top=top+"px"; pop.style.minWidth=Math.max(120,r.width)+"px";
+    pop.classList.add("sch-day-pop--vis"); pop.setAttribute("aria-hidden","false");
+    const pw=pop.getBoundingClientRect().width;
+    let left=r.left; left=Math.max(pad, Math.min(left, window.innerWidth-pw-pad));
+    pop.style.left=left+"px";
+}
+function openSchDayPop(anchorBtn) {
+    const wrap=anchorBtn.closest("[data-sch-wrap]"); if(!wrap) return;
+    schPopWrap=wrap; syncSchDayPopButtonStyles(); positionSchDayPop(anchorBtn);
+    anchorBtn.setAttribute("aria-expanded","true");
+}
+
+function resolveWrapSchedule(wrap) {
+    if(!wrap) return null;
+    const kind=wrap.getAttribute("data-kind"), cat=wrap.getAttribute("data-cat"), rid=wrap.getAttribute("data-rid");
+    if(kind==="tree"&&cat&&rid){const f=findInTree(cat,rid);if(f) return {node:f.node};}
+    if(kind==="ex"&&rid){const r=state.excluded.find(x=>x.id===rid);if(r) return {ex:r};}
+    return null;
+}
+function readSch(wrap) { const t=resolveWrapSchedule(wrap); if(!t) return null; return defaultSchedule(t.node?t.node.schedule:t.ex.schedule); }
+function writeSch(wrap, partial) {
+    const t=resolveWrapSchedule(wrap); if(!t) return;
+    const cur=defaultSchedule(t.node?t.node.schedule:t.ex.schedule);
+    const sch=defaultSchedule({weekdays:partial.weekdays!=null?partial.weekdays:cur.weekdays, startTime:partial.startTime!=null?partial.startTime:cur.startTime, endTime:partial.endTime!=null?partial.endTime:cur.endTime});
+    const tgt=t.node?t.node.schedule:t.ex.schedule;
+    tgt.weekdays=sch.weekdays.slice(); tgt.startTime=sch.startTime; tgt.endTime=sch.endTime;
+}
+function refreshRowScheduleClass(wrap) {
+    const tr=wrap.closest("tr"); if(!tr) return;
+    const sch=readSch(wrap); if(!sch) return;
+    const on=isInSchedule(new Date(),sch);
+    tr.classList.toggle("row--in-window",on); tr.classList.toggle("row--out-window",!on);
+}
+function schPopToggleDay(dayNum) {
+    if(!schPopWrap) return;
+    const cur=readSch(schPopWrap); if(!cur) return;
+    let wd=cur.weekdays.slice();
+    const ix=wd.indexOf(dayNum); if(ix>=0) wd.splice(ix,1); else wd.push(dayNum);
+    wd.sort((a,b)=>a-b); if(!wd.length) wd=DEFAULT_WEEKS.slice();
+    writeSch(schPopWrap,{weekdays:wd,startTime:cur.startTime,endTime:cur.endTime});
+    const trig=schPopWrap.querySelector("[data-sch-dd-toggle]");
+    if(trig) trig.textContent=weekdayPickLabel(wd);
+    syncSchDayPopButtonStyles(); refreshRowScheduleClass(schPopWrap);
+    syncLimitsFromDom(); debouncedSave();
+}
+function applyCustomScheduleFromWrap(wrap) {
+    const cur=readSch(wrap); if(!cur) return;
+    const stIn=wrap.querySelector('[data-sch-part="start"]'), enIn=wrap.querySelector('[data-sch-part="end"]');
+    if(!stIn||!enIn) return;
+    writeSch(wrap,{weekdays:cur.weekdays,startTime:stIn.value||DEFAULT_START,endTime:enIn.value||DEFAULT_END});
+    syncLimitsFromDom(); debouncedSave(); renderAll();
+}
+function bindScheduleWrap(wrap) {
+    const btn=wrap.querySelector("[data-sch-dd-toggle]");
+    if(btn) btn.addEventListener("click",e=>{e.stopPropagation(); const pop=document.getElementById("schDayPop"); const same=schPopWrap===wrap&&pop&&pop.classList.contains("sch-day-pop--vis"); closeSchDayPop(); if(!same) openSchDayPop(btn);});
+    wrap.querySelectorAll('[data-sch-part="start"],[data-sch-part="end"]').forEach(el=>{
+        el.addEventListener("change",()=>applyCustomScheduleFromWrap(wrap));
+    });
+}
+function initSchDayPop() {
+    const pop=document.getElementById("schDayPop"); if(!pop) return;
+    pop.addEventListener("click",e=>e.stopPropagation());
+    pop.querySelectorAll("[data-pop-day]").forEach(b=>{
+        b.addEventListener("click",e=>{e.stopPropagation(); schPopToggleDay(Number(b.getAttribute("data-pop-day")));});
+    });
+    document.addEventListener("click",closeSchDayPop,false);
+    window.addEventListener("resize",closeSchDayPop);
+    window.addEventListener("scroll",closeSchDayPop,true);
+}
+
+/* ---- 备注可选文本（数据区手动维护，最多20条）---- */
+const NOTE_OPT_MAX = 20;
+let notePopInput = null;
+
+function refreshNoteHistList() {
+    const dl = document.getElementById("noteHistList");
+    if (!dl) return;
+    dl.innerHTML = "";
+    (state.noteOptions || []).forEach(v => {
+        const opt = document.createElement("option");
+        opt.value = v;
+        dl.appendChild(opt);
+    });
+}
+
+function renderNoteOptList() {
+    const el = document.getElementById("noteOptList");
+    if (!el) return;
+    const items = state.noteOptions || [];
+    el.innerHTML = items.length
+        ? items.map(v => '<span class="note-opt-tag">'+esc(v)+'</span>').join("")
+        : '<span class="hint" style="margin:0;">暂无，请在上方输入并添加</span>';
+}
+
+function addNoteOption(text) {
+    const t = String(text).trim();
+    if (!t) return false;
+    if (!state.noteOptions) state.noteOptions = [];
+    const ix = state.noteOptions.indexOf(t);
+    if (ix >= 0) state.noteOptions.splice(ix, 1);
+    state.noteOptions.push(t);
+    while (state.noteOptions.length > NOTE_OPT_MAX) state.noteOptions.shift();
+    refreshNoteHistList();
+    renderNoteOptList();
+    debouncedSave();
+    return true;
+}
+
+function closeNoteHistPop() {
+    const pop = document.getElementById("noteHistPop");
+    if (pop) { pop.classList.remove("note-hist-pop--vis"); pop.setAttribute("aria-hidden", "true"); }
+    notePopInput = null;
+}
+
+function openNoteHistPop(inputEl) {
+    const pop = document.getElementById("noteHistPop");
+    if (!pop || !inputEl) return;
+    refreshNoteHistList();
+    const items = state.noteOptions || [];
+    const inner = pop.querySelector(".note-hist-pop-inner");
+    inner.innerHTML = items.length
+        ? items.map(v => '<button type="button" class="note-hist-pop-btn" data-note-val="'+esc(v)+'">'+esc(v)+'</button>').join("")
+        : '<div class="note-hist-empty">请先在数据区添加可选备注</div>';
+    inner.querySelectorAll(".note-hist-pop-btn").forEach(btn => {
+        btn.addEventListener("mousedown", e => e.preventDefault());
+        btn.addEventListener("click", e => {
+            e.stopPropagation();
+            const val = btn.getAttribute("data-note-val");
+            inputEl.value = val;
+            inputEl.dispatchEvent(new Event("input", { bubbles: true }));
+            closeNoteHistPop();
+        });
+    });
+    notePopInput = inputEl;
+    const r = inputEl.getBoundingClientRect(), pad = 8;
+    let top = r.bottom + 4;
+    if (top + 180 > window.innerHeight - pad) top = Math.max(pad, r.top - 184);
+    pop.style.top = top + "px";
+    pop.style.left = Math.max(pad, r.left) + "px";
+    pop.style.minWidth = Math.max(100, r.width) + "px";
+    pop.classList.add("note-hist-pop--vis");
+    pop.setAttribute("aria-hidden", "false");
+}
+
+function bindNoteInput(el) {
+    el.addEventListener("focus", () => openNoteHistPop(el));
+    el.addEventListener("click", () => openNoteHistPop(el));
+}
+
+function initNoteHistPop() {
+    const pop = document.getElementById("noteHistPop");
+    if (!pop) return;
+    pop.addEventListener("mousedown", e => e.preventDefault());
+    pop.addEventListener("click", e => e.stopPropagation());
+    document.addEventListener("mousedown", e => {
+        if (!pop.classList.contains("note-hist-pop--vis")) return;
+        if (pop.contains(e.target)) return;
+        if (notePopInput && (e.target === notePopInput || notePopInput.contains(e.target))) return;
+        closeNoteHistPop();
+    }, true);
+    window.addEventListener("resize", closeNoteHistPop);
+    window.addEventListener("scroll", closeNoteHistPop, true);
+}
+
+function initNoteOptPanel() {
+    const btn = document.getElementById("btnNoteOptAdd");
+    const inp = document.getElementById("noteOptInput");
+    if (!btn || !inp) return;
+    btn.addEventListener("click", () => {
+        if (addNoteOption(inp.value)) inp.value = "";
+    });
+    inp.addEventListener("keydown", e => {
+        if (e.key === "Enter") { e.preventDefault(); if (addNoteOption(inp.value)) inp.value = ""; }
+    });
+}
+
+/* ---- 仓位滚轮（全局，选中后持续有效直到点击别处）---- */
+let wheelPosCtx = null;
+
+function setWheelPosCtx(el, cat, id, slotIdx) {
+    wheelPosCtx = { el, cat, id, slotIdx: Number(slotIdx) };
+}
+function clearWheelPosCtx() {
+    wheelPosCtx = null;
+}
+function updatePosRowDom(el, posStr) {
+    el.value = posStr;
+    const row = el.closest(".row-one");
+    const si = el.getAttribute("data-slot");
+    const amtEl = row && row.querySelector('[data-amt][data-slot="'+si+'"]');
+    if (amtEl) {
+        const a = calcAmtTree(posStr);
+        amtEl.value = a == null ? "—" : String(round2(a));
+    }
+}
+function refreshPosSummariesOnly() {
+    renderSummaries(); renderReadonlyTotals(); renderPie(); renderPosSummary();
+}
+
+function initPosWheelGlobal() {
+    document.addEventListener("mousedown", (e) => {
+        const t = e.target;
+        if (t && t.classList && t.classList.contains("inp-pos")) return;
+        clearWheelPosCtx();
+    }, true);
+    document.addEventListener("wheel", (e) => {
+        if (!wheelPosCtx || !wheelPosCtx.el) return;
+        const { el, cat, id, slotIdx } = wheelPosCtx;
+        if (!document.body.contains(el)) { clearWheelPosCtx(); return; }
+        e.preventDefault();
+        const np = bumpPosAt(cat, id, slotIdx, e.deltaY < 0 ? 1 : -1);
+        if (np === false) return;
+        updatePosRowDom(el, np);
+        syncLimitsFromDom();
+        debouncedSave();
+        refreshPosSummariesOnly();
+    }, { passive: false, capture: true });
+}
+
+function bindPosInput(el, cat, id, slotIdx) {
+    el.addEventListener("focus", () => setWheelPosCtx(el, cat, id, slotIdx));
+    el.addEventListener("click", () => setWheelPosCtx(el, cat, id, slotIdx));
+}
+
+/* ---- 时段编辑器 HTML ---- */
+function scheduleEditorHtml(dataKind, cat, rowId, sch) {
+    const s=defaultSchedule(sch);
+    const stVal=esc(s.startTime), enVal=esc(s.endTime), btnText=esc(weekdayPickLabel(s.weekdays));
+    return '<span class="sch-wrap" data-sch-wrap="1" data-kind="'+dataKind+'" data-cat="'+(cat||"")+'" data-rid="'+esc(rowId)+'" title="点选星期，起止时间精确到分">'
+        +'<div class="sch-dd" data-sch-dd="1"><button type="button" class="sch-dd-btn" data-sch-dd-toggle="1" aria-haspopup="dialog" aria-expanded="false">'+btnText+'</button></div>'
+        +'<input type="time" step="60" class="inp inp-time mono" data-sch-part="start" value="'+stVal+'">'
+        +'<span class="lbl">至</span>'
+        +'<input type="time" step="60" class="inp inp-time mono" data-sch-part="end" value="'+enVal+'">'
+        +'</span>';
+}
+
+function noteInputHtml(cat, nodeId, slotIdx, noteVal) {
+    return '<input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="'+cat+'" data-id="'+esc(nodeId)+'" data-field="note" data-slot="'+slotIdx+'" value="'+esc(noteVal||"")+'" autocomplete="off" title="点击从可选列表选择">';
+}
+
+function slotGroupHtml(cat, nodeId, slotIdx, slot) {
+    const amt=calcAmtTree(slot.pos), amtDisp=amt==null?"—":String(round2(amt));
+    return noteInputHtml(cat, nodeId, slotIdx, slot.note)
+        +'<input class="inp inp-pos" data-bind="1" data-cat="'+cat+'" data-id="'+esc(nodeId)+'" data-field="pos" data-slot="'+slotIdx+'" value="'+esc(slot.pos)+'" title="仓位%，可输入；选中后滚轮微调">'
+        +'<span class="pct">%</span>'
+        +'<input class="inp inp-amt" data-amt="1" data-slot="'+slotIdx+'" value="'+esc(amtDisp)+'" readonly title="金额" tabindex="-1">'
+        +'<button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="'+cat+'" data-id="'+esc(nodeId)+'" data-slot="'+slotIdx+'" title="加仓">+</button>'
+        +'<button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="'+cat+'" data-id="'+esc(nodeId)+'" data-slot="'+slotIdx+'" title="减仓">−</button>';
+}
+
+function rowNodeHtml(cat, node, opts) {
+    opts = opts || {};
+    const indent = opts.indent ? " indent-row" : "";
+    const schSel = scheduleEditorHtml("tree", cat, node.id, node.schedule);
+    let h = '<div class="row-one'+indent+'">'
+        +'<input class="inp inp-sym" placeholder="标的" data-bind="1" data-cat="'+cat+'" data-id="'+esc(node.id)+'" data-field="symbol" value="'+esc(node.symbol||"")+'">';
+    for (let i=0;i<3;i++) h += slotGroupHtml(cat, node.id, i, getSlot(node, i));
+    h += schSel;
+    if (opts.addChild) {
+        h += '<button type="button" class="btn btn-sm btn-primary" data-act="addChild" data-cat="'+cat+'" data-id="'+esc(node.id)+'" title="添加子标的">子</button>';
+    }
+    const pidAttr = opts.parentId ? ' data-pid="'+esc(opts.parentId)+'"' : "";
+    h += '<button type="button" class="btn btn-sm btn-danger" data-act="del" data-cat="'+cat+'" data-id="'+esc(node.id)+'"'+pidAttr+' title="删除">×</button>'
+        +'</div>';
+    return h;
+}
+
+function rowChildHtml(cat, child, parentId) {
+    const h = rowNodeHtml(cat, child, { indent:true, parentId:parentId });
+    // #endregion
+    return h;
+}
+
+function rowTreeHtml(cat, node) {
+    const h = rowNodeHtml(cat, node, { addChild:true });
+    // #endregion
+    return h;
+}
+
+function renderTreeCat(cat) {
+    const mount=document.getElementById("mount-"+cat);
+    mount.innerHTML="";
+    const table=document.createElement("table"); table.className="data";
+    for(let i=0;i<state.tree[cat].length;i++){
+        const node=state.tree[cat][i];
+        const tr=document.createElement("tr"); tr.dataset.cat=cat; tr.dataset.nid=node.id;
+        tr.className=isInSchedule(new Date(),node.schedule)?"row--in-window":"row--out-window";
+        tr.innerHTML='<td style="padding:2px 0;">'+rowTreeHtml(cat,node)+'</td>';
+        table.appendChild(tr);
+        tr.querySelectorAll("[data-sch-wrap]").forEach(bindScheduleWrap);
+        for(let j=0;j<(node.children||[]).length;j++){
+            const ch=node.children[j];
+            const trc=document.createElement("tr"); trc.dataset.cat=cat; trc.dataset.nid=ch.id;
+            trc.className=isInSchedule(new Date(),ch.schedule)?"row--in-window":"row--out-window";
+            trc.innerHTML='<td style="padding:2px 0;">'+rowChildHtml(cat,ch,node.id)+'</td>';
+            table.appendChild(trc);
+            trc.querySelectorAll("[data-sch-wrap]").forEach(bindScheduleWrap);
+        }
+    }
+    mount.appendChild(table);
+
+    let dataChildCount=0;
+    for(const n of state.tree[cat]) dataChildCount+=(Array.isArray(n.children)?n.children.length:0);
+    // #endregion
+
+    mount.querySelectorAll("[data-bind]").forEach(el=>{
+        const field=el.getAttribute("data-field");
+        const slotIdx=el.getAttribute("data-slot");
+        if (field==="note") bindNoteInput(el);
+        if (field==="pos") bindPosInput(el, cat, el.getAttribute("data-id"), slotIdx);
+        el.addEventListener("input",()=>{
+            const id=el.getAttribute("data-id"), f=findInTree(cat,id);
+            if(!f) return;
+            if(field==="symbol") { f.node.symbol=el.value; syncLimitsFromDom(); debouncedSave(); return; }
+            if(field==="note") {
+                getSlot(f.node, Number(slotIdx)).note=el.value;
+                syncLimitsFromDom(); debouncedSave(); return;
+            }
+            if(field==="pos"){
+                const si=Number(slotIdx);
+                const slot=getSlot(f.node, si);
+                if(!posChangeAllowed(cat,id,si,el.value)){el.value=slot.pos; return;}
+                slot.pos=el.value;
+                syncLimitsFromDom(); debouncedSave();
+                const amtEl=el.closest(".row-one")&&el.closest(".row-one").querySelector('[data-amt][data-slot="'+si+'"]');
+                if(amtEl){const a=calcAmtTree(slot.pos); amtEl.value=a==null?"—":String(round2(a));}
+                refreshPosSummariesOnly();
+            }
+        });
+    });
+    mount.querySelectorAll("[data-act]").forEach(btn=>{
+        btn.addEventListener("click",()=>{
+            const act=btn.getAttribute("data-act"), id=btn.getAttribute("data-id"), pid=btn.getAttribute("data-pid");
+            if(act==="bump"){
+                const dir=Number(btn.getAttribute("data-dir")), si=Number(btn.getAttribute("data-slot"));
+                if(!bumpPosAt(cat,id,si,dir)) return;
+                syncLimitsFromDom(); debouncedSave(); renderAll(); return;
+            }
+            if(act==="addChild"){
+                const f=findInTree(cat,id); if(!f||f.parent) return;
+                if(!f.node.children) f.node.children=[];
+                f.node.children.push(emptyChildNode({}));
+            
+                // #endregion
+                syncLimitsFromDom(); debouncedSave(); renderAll(); return;
+            }
+            if(act==="del"){
+                if(!confirm("确定删除？")) return;
+                if(pid){
+                    const par=findInTree(cat,pid);
+                    if(par&&par.node.children) par.node.children=par.node.children.filter(c=>c.id!==id);
+                } else {
+                    state.tree[cat]=state.tree[cat].filter(n=>n.id!==id);
+                }
+                syncLimitsFromDom(); debouncedSave(); renderAll();
+            }
+        });
+    });
+}
+
+/* ---- 附加行 ---- */
+function rowExHtml(row) {
+    const schSel=scheduleEditorHtml("ex","",row.id,row.schedule);
+    return '<div class="row-one">'
+        +'<input class="inp inp-sym" placeholder="标的" data-exbind="1" data-id="'+esc(row.id)+'" data-f="symbol" value="'+esc(row.symbol)+'">'
+        +'<input class="inp inp-amt" data-exbind="1" data-id="'+esc(row.id)+'" data-f="amount" value="'+esc(row.amount)+'" title="金额">'
+        +'<span class="pct">￥</span>'
+        +schSel
+        +'<button type="button" class="btn btn-sm btn-danger" data-exdel="'+esc(row.id)+'" title="删除">×</button>'
+        +'</div>';
+}
+
+function renderExcluded() {
+    const mount=document.getElementById("mount-ex"); mount.innerHTML="";
+    const table=document.createElement("table"); table.className="data";
+    for(let i=0;i<state.excluded.length;i++){
+        const row=state.excluded[i];
+        const tr=document.createElement("tr"); tr.dataset.exid=row.id;
+        tr.className=isInSchedule(new Date(),row.schedule)?"row--in-window":"row--out-window";
+        tr.innerHTML='<td style="padding:4px 0;">'+rowExHtml(row)+'</td>';
+        table.appendChild(tr);
+        tr.querySelectorAll("[data-sch-wrap]").forEach(bindScheduleWrap);
+    }
+    mount.appendChild(table);
+    mount.querySelectorAll("[data-exbind]").forEach(el=>{
+        el.addEventListener("input",()=>{
+            const id=el.getAttribute("data-id"), f=el.getAttribute("data-f");
+            const r=state.excluded.find(x=>x.id===id); if(!r) return;
+            if(f==="symbol") r.symbol=el.value;
+            if(f==="amount") r.amount=el.value;
+            syncLimitsFromDom(); debouncedSave();
+        });
+    });
+    mount.querySelectorAll("[data-exdel]").forEach(btn=>{
+        btn.addEventListener("click",()=>{
+            if(!confirm("删除？")) return;
+            state.excluded=state.excluded.filter(x=>x.id!==btn.getAttribute("data-exdel"));
+            syncLimitsFromDom(); debouncedSave(); renderAll();
+        });
+    });
+}
+
+/* ---- 小计 ---- */
+function fmtSumHtml(sp, sa) {
+    return '仓位小计：<strong class="hl-num">'+esc(String(round2(sp)))+'</strong> %　金额小计：<strong class="hl-num">'+esc(sa==null||!Number.isFinite(sa)?"0":String(round2(sa)))+'</strong> ￥';
+}
+function renderSummaries() {
+    for(const c of ["1","2","3"]){
+        const o=sumCategory(c);
+        document.getElementById("sum-"+c).innerHTML=fmtSumHtml(o.sp,o.sa);
+    }
+}
+function renderReadonlyTotals() {
+    const s1=sumCategory("1"),s2=sumCategory("2"),s3=sumCategory("3");
+    const tp=round2(s1.sp+s2.sp+s3.sp), ta=round2(s1.sa+s2.sa+s3.sa);
+    const g=Number(state.globalTotalForTree)||0, rest=round2(g-ta);
+    document.getElementById("roAmtTotal").textContent=String(round2(ta))+" ￥";
+    document.getElementById("roPosTotal").textContent=String(round2(tp))+" %";
+    document.getElementById("roRestAvail").textContent=String(rest)+" ￥";
+    const el=document.getElementById("grandInner");
+    el.innerHTML='仓位总计：<strong class="hl-num">'+esc(String(round2(tp)))+'</strong> %　持仓金额总计：<strong class="hl-num">'+esc(String(round2(ta)))+'</strong> ￥';
+}
+
+/* ---- 仓位合计面板（核心新增功能）---- */
+function renderPosSummary() {
+    const catNames = {"1":"短线","2":"中线","3":"长线"};
+    const catColors = {"1":"short","2":"mid","3":"long"};
+    const catBars  = {"1":"bar-short","2":"bar-mid","3":"bar-long"};
+
+    let html = "";
+    let totalPos = 0;
+    const formulas = {};
+
+    for (const c of ["1","2","3"]) {
+        const parts = posFormulaParts(c);
+        const sum = sumCategory(c);
+        const lim = Number(state.limits[c]) || 0;
+        totalPos += sum.sp;
+        formulas[c] = { parts, sum: round2(sum.sp), lim, amt: round2(sum.sa) };
+    }
+    totalPos = round2(totalPos);
+
+    for (const c of ["1","2","3"]) {
+        const f = formulas[c];
+        const pct = f.lim > 0 ? Math.min(round2(f.sum / f.lim * 100), 100) : 0;
+        const formulaStr = f.parts.length
+            ? f.parts.join(" + ") + " = <strong>" + f.sum + "</strong>"
+            : "—";
+        html += '<div class="summary-item">'
+            + '<div class="si-label">' + catNames[c] + ' 仓位明细</div>'
+            + '<div class="si-formula">' + formulaStr + '</div>'
+            + '<div class="si-value ' + catColors[c] + '-c">' + f.sum + ' <span class="si-limit">/ ' + f.lim + ' %</span></div>'
+            + '<div class="si-bar"><div class="si-bar-fill ' + catBars[c] + '" style="width:' + pct + '%;"></div></div>'
+            + '</div>';
+    }
+
+    /* 总计行 */
+    const totalFormula = ["1","2","3"].map(c => formulas[c].sum || 0).filter(v => v > 0).join(" + ") + " = <strong>" + totalPos + "</strong>";
+    const totalPct = Math.min(totalPos, 100);
+    html += '<div class="summary-item wide">'
+        + '<div class="si-label">仓位合计</div>'
+        + '<div class="si-formula">' + totalFormula + '</div>'
+        + '<div class="si-value total-c">' + totalPos + ' <span class="si-limit">%（合计）</span></div>'
+        + '<div class="si-bar"><div class="si-bar-fill bar-total" style="width:' + totalPct + '%;"></div></div>'
+        + '</div>';
+
+    document.getElementById("posSummaryGrid").innerHTML = html;
+}
+
+/* ---- 饼图 ---- */
+function renderPie() {
+    const s1=sumCategory("1").sp, s2=sumCategory("2").sp, s3=sumCategory("3").sp;
+    const sum3=round2(s1+s2+s3);
+    const scale=sum3>100?100/sum3:1;
+    const d1=round2(s1*scale), d2=round2(s2*scale), d3=round2(s3*scale);
+    const idle=Math.max(0,round2(100-(d1+d2+d3)));
+    const colors=["#3b82f6","#22c55e","#a855f7","#1e2d4a"];
+    const parts=[{label:"短线",v:Math.max(0,d1),c:colors[0]},{label:"中线",v:Math.max(0,d2),c:colors[1]},{label:"长线",v:Math.max(0,d3),c:colors[2]},{label:"空闲",v:idle,c:colors[3]}];
+    let ang=-Math.PI/2; const r=1, tot=100, svg=document.getElementById("pieSvg");
+    svg.innerHTML="";
+    for(let k=0;k<parts.length;k++){
+        const frac=parts[k].v/tot; if(frac<=0) continue;
+        const a0=ang, a1=ang+frac*2*Math.PI;
+        const x0=r*Math.cos(a0),y0=r*Math.sin(a0),x1=r*Math.cos(a1),y1=r*Math.sin(a1);
+        const large=frac>0.5?1:0;
+        const d="M 0 0 L "+x0+" "+y0+" A "+r+" "+r+" 0 "+large+" 1 "+x1+" "+y1+" Z";
+        const p=document.createElementNS("http://www.w3.org/2000/svg","path");
+        p.setAttribute("d",d); p.setAttribute("fill",parts[k].c);
+        p.setAttribute("stroke","#0b1120"); p.setAttribute("stroke-width","0.02");
+        svg.appendChild(p); ang=a1;
+    }
+    let leg=""; const rawVals=[s1,s2,s3,Math.max(0,round2(100-sum3))];
+    for(let t=0;t<parts.length;t++){
+        leg+='<div><span style="color:'+parts[t].c+'">■</span> '+esc(parts[t].label)+'：<strong class="hl-num">'+esc(String(round2(rawVals[t])))+'</strong> %</div>';
+    }
+    leg+='<div style="margin-top:4px;font-size:10px;">若合计&gt;100%饼图会压缩显示；数字为真实值。</div>';
+    document.getElementById("pieLegend").innerHTML=leg;
+}
+
+/* ---- 渲染全部 ---- */
+function renderAll() {
+    applyLimitsToDom();
+    refreshNoteHistList();
+    renderNoteOptList();
+    renderTreeCat("1"); renderTreeCat("2"); renderTreeCat("3");
+    renderExcluded(); renderSummaries(); renderReadonlyTotals(); renderPie(); renderPosSummary();
+}
+
+/* ---- 导入导出 ---- */
+function exportFile() {
+    syncLimitsFromDom();
+    const text=JSON.stringify(state,null,2);
+    document.getElementById("ioJsonTa").value=text;
+    const blob=new Blob([text],{type:"application/json;charset=utf-8"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a");
+    const pad=n=>String(n).padStart(2,"0"), d=new Date();
+    a.href=url; a.download="trading_tree_"+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"_"+pad(d.getHours())+pad(d.getMinutes())+".json";
+    document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    saveState(state);
+}
+function importFile(text) {
+    const obj=JSON.parse(text);
+    let next=null;
+    if(obj.version>=5&&obj.tree) next=parseStateV5(obj);
+    else if(obj.tree) next=parseStateV5(obj);
+    else next=parseStateV5(obj);
+    if(!next) throw new Error("无法识别");
+    state=next; saveState(state); applyLimitsToDom(); renderAll();
+}
+
+/* ---- 初始化 ---- */
+function init() {
+    initSchDayPop();
+    initNoteHistPop();
+    initNoteOptPanel();
+    initPosWheelGlobal();
+    applyLimitsToDom();
+
+    document.querySelectorAll("[data-add-l2]").forEach(btn=>{
+        btn.addEventListener("click",()=>{
+            const cat=btn.getAttribute("data-add-l2");
+            syncLimitsFromDom(); state.tree[cat].push(emptyNode({}));
+            debouncedSave(); renderAll();
+        });
+    });
+
+    ["gTotalMain","gStep","lim-1","lim-2","lim-3"].forEach(id=>{
+        const el=document.getElementById(id);
+        el.addEventListener("input",()=>{syncLimitsFromDom(); debouncedSave(); renderAll();});
+        el.addEventListener("change",()=>{syncLimitsFromDom(); debouncedSave(); renderAll();});
+    });
+
+    document.getElementById("btnExAdd").addEventListener("click",()=>{
+        syncLimitsFromDom();
+        state.excluded.push({id:makeId(),symbol:"",amount:"",schedule:defaultSchedule({})});
+        debouncedSave(); renderAll();
+    });
+
+    document.getElementById("btnExport").addEventListener("click",exportFile);
+
+    const fin=document.getElementById("fileImp");
+    document.getElementById("btnImport").addEventListener("click",()=>{ fin.click(); });
+    fin.addEventListener("change",()=>{
+        const f=fin.files&&fin.files[0]; if(!f) return;
+        const reader=new FileReader();
+        reader.onload=()=>{
+            try{if(!confirm("导入会覆盖全部数据，确定？"))return; importFile(String(reader.result||""));
+                document.getElementById("ioJsonTa").value=JSON.stringify(state,null,2); alert("导入完成");
+            }catch(e){alert("导入失败："+(e.message||e));}finally{fin.value="";}
+        };
+        reader.onerror=()=>{alert("读文件失败");fin.value="";};
+        reader.readAsText(f,"UTF-8");
+    });
+
+    document.getElementById("btnImportText").addEventListener("click",()=>{
+        try{if(!confirm("用文本框导入会覆盖全部数据，确定？"))return;
+            importFile(document.getElementById("ioJsonTa").value); alert("导入完成");
+        }catch(e){alert("导入失败："+(e.message||e));}
+    });
+
+    renderAll();
+
+    /* 每30秒刷新行底色 */
+    setInterval(()=>{
+        const now=new Date();
+        document.querySelectorAll("#mount-1 tr,#mount-2 tr,#mount-3 tr").forEach(tr=>{
+            const cat=tr.getAttribute("data-cat"), nid=tr.getAttribute("data-nid");
+            if(!cat||!nid) return; const f=findInTree(cat,nid); if(!f) return;
+            const on=isInSchedule(now,f.node.schedule);
+            tr.classList.toggle("row--in-window",on); tr.classList.toggle("row--out-window",!on);
+        });
+        document.querySelectorAll("#mount-ex tr").forEach(tr=>{
+            const id=tr.getAttribute("data-exid"); if(!id) return;
+            const r=state.excluded.find(x=>x.id===id); if(!r) return;
+            const on=isInSchedule(now,r.schedule);
+            tr.classList.toggle("row--in-window",on); tr.classList.toggle("row--out-window",!on);
+        });
+    },30000);
+}
+
+window.addEventListener("load",init);
+
+/* ---- PWA Service Worker 注册 ---- */
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function() {
+        navigator.serviceWorker.register('./sw.js').catch(function() { /* 注册失败静默 */ });
+    });
+}
+</script>
+
+
+<div id="html-editor-renderer-root" style="position: fixed; top: 0px; left: 0px;"></div></body></html>
