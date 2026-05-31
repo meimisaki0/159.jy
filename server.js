@@ -3,7 +3,60 @@
 
 const express = require('express');
 const path = require('path');
+const { execSync } = require('child_process');
 const { createClient } = require('@supabase/supabase-js');
+
+// 加载环境变量（从 coze_workload_identity 获取 Supabase 凭证）
+function loadEnv() {
+  if (process.env.COZE_SUPABASE_URL && process.env.COZE_SUPABASE_ANON_KEY) return;
+
+  // 尝试 dotenv
+  try {
+    require('dotenv').config();
+    if (process.env.COZE_SUPABASE_URL && process.env.COZE_SUPABASE_ANON_KEY) return;
+  } catch { /* dotenv 不可用 */ }
+
+  // 尝试 coze_workload_identity SDK
+  try {
+    const pythonCode = `
+import os, sys
+try:
+    from coze_workload_identity import Client
+    client = Client()
+    env_vars = client.get_project_env_vars()
+    client.close()
+    for env_var in env_vars:
+        print(f"{env_var.key}={env_var.value}")
+except Exception as e:
+    print(f"# Error: {e}", file=sys.stderr)
+`;
+    const output = execSync(`python3 -c ${JSON.stringify(pythonCode)}`, {
+      encoding: 'utf-8',
+      timeout: 10000,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+
+    const lines = output.trim().split('\n');
+    for (const line of lines) {
+      if (line.startsWith('#')) continue;
+      const eqIndex = line.indexOf('=');
+      if (eqIndex > 0) {
+        const key = line.substring(0, eqIndex);
+        let value = line.substring(eqIndex + 1);
+        if ((value.startsWith("'") && value.endsWith("'")) ||
+            (value.startsWith('"') && value.endsWith('"'))) {
+          value = value.slice(1, -1);
+        }
+        if (!process.env[key]) {
+          process.env[key] = value;
+        }
+      }
+    }
+  } catch { /* 静默失败 */ }
+}
+
+// 启动时加载环境变量
+loadEnv();
 
 const app = express();
 const PORT = process.env.DEPLOY_RUN_PORT || 5000;
