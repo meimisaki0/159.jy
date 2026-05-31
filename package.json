@@ -1,17 +1,15 @@
 {
-  "name": "projects",
+  "name": "portfolio-manager",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "仓位管理器 - 移动优先的仓位管理工具",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
-    "@supabase/supabase-js": "^2.106.2",
-    "cors": "^2.8.6",
     "express": "^5.2.1"
   }
 }
