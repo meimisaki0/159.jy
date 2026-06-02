@@ -46,7 +46,7 @@
             width: 100%;
             max-width: 100%;
             margin: 0 auto;
-            padding: 12px 16px calc(12px + var(--safe-b));
+            padding: 0;
             min-height: 100vh;
         }
 
@@ -55,7 +55,7 @@
             background: var(--card);
             border: 1px solid var(--bd);
             border-radius: var(--radius);
-            padding: 12px;
+            padding: 12px 3px;
             margin-bottom: 10px;
         }
         .card-title {
@@ -75,30 +75,43 @@
         }
         .summary-grid {
             display: grid;
-            grid-template-columns: 1fr 1fr;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(2, 1fr);
             gap: 8px;
         }
+        #posSummaryLayout { height: 239px; }
+        #posSummaryCard { height: 277px; }
         .summary-item {
             background: var(--card2);
             border: 1px solid var(--bd);
             border-radius: var(--radius-sm);
             padding: 8px 10px;
         }
-        .summary-item.wide { grid-column: 1 / -1; }
+        #posSum-1, #posSum-2, #posSum-3, #posSum-total { height: 115px; }
+        #settingsBlock, #noteBlock { height: 115px; overflow: hidden; }
         .si-label { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
         .si-formula { font-size: 11px; color: var(--muted); word-break: break-all; margin-bottom: 2px; }
         .si-value { font-size: 18px; font-weight: 800; font-family: "SF Mono", ui-monospace, monospace; }
         .si-value .si-limit { font-size: 13px; font-weight: 400; color: var(--muted); }
+        .si-amt { font-size: 11px; color: var(--muted); margin-top: 2px; }
+        .si-amt strong { color: var(--gold2); font-weight: 700; }
         .si-value.short-c { color: var(--accent2); }
         .si-value.mid-c { color: var(--green); }
         .si-value.long-c { color: var(--purple); }
         .si-value.total-c { color: var(--gold2); }
+        .summary-item .field { margin: 4px 0; flex: none; min-width: 0; }
+        .summary-item .field label { font-size: 10px; color: var(--muted); }
+        .summary-item .readonly-box { height: 32px; font-size: 12px; flex-wrap: wrap; }
         .si-bar { height: 4px; background: var(--bd); border-radius: 2px; margin-top: 4px; overflow: hidden; }
+        .si-bar-multi { display: flex; }
+        .si-bar-seg { height: 100%; flex-shrink: 0; transition: width .3s ease; min-width: 0; }
         .si-bar-fill { height: 100%; border-radius: 2px; transition: width .3s ease; }
         .bar-short { background: var(--accent); }
         .bar-mid { background: var(--green); }
         .bar-long { background: var(--purple); }
+        .bar-idle { background: #1e2d4a; }
         .bar-total { background: var(--gold); }
+        .summary-grid .data-block { border: 1px solid var(--bd); border-radius: var(--radius-sm); background: var(--card2); padding: 8px 10px; margin: 0; border-bottom: none; }
 
         /* ===== 分类区标题 ===== */
         .cat-header {
@@ -108,7 +121,7 @@
         }
         .cat-header .cat-name { font-size: 13px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
         .cat-header .summary {
-            margin-left: auto;
+            margin-left: 50px;
             font-size: 11px; color: var(--muted);
             white-space: nowrap; flex-shrink: 0;
         }
@@ -123,6 +136,12 @@
             background: #0a1020; color: var(--gold2); font-weight: 700;
             text-align: center; height: 24px; font-family: ui-monospace, monospace;
         }
+        .cat-header .cat-bar {
+            flex: 1 1 48px; min-width: 36px; max-width: 100px;
+            height: 4px; background: var(--bd); border-radius: 2px;
+            overflow: hidden; align-self: center;
+        }
+        .cat-header .cat-bar .si-bar-fill { height: 100%; border-radius: 0; }
 
         /* ===== 行：单行紧凑布局 ===== */
         .row-one {
@@ -140,13 +159,14 @@
 
         /* ===== 输入框 ===== */
         input.inp {
+            display: flex; flex-wrap: wrap;
             padding: 4px 6px; border-radius: var(--radius-sm);
             border: 1px solid var(--bd); background: #0a1020;
             color: var(--txt); font-size: 13px; height: 32px;
             -webkit-appearance: none; appearance: none;
         }
         input.inp:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px rgba(59,130,246,.25); }
-        .inp-sym { width: 72px; min-width: 56px; max-width: 100px; flex: 0 1 auto; font-size: 13px; }
+        .inp-sym { width: 72px; max-width: 100px; flex: 0 1 auto; font-size: 13px; }
         .inp-note { width: 56px; min-width: 44px; max-width: 80px; flex: 0 1 auto; font-size: 12px; color: var(--muted); }
         input.inp.inp-pos {
             width: 48px; min-width: 48px; max-width: 48px; flex: 0 0 48px;
@@ -251,10 +271,10 @@
 
         /* ===== 数据区（合并） ===== */
         .data-section { padding: 0; overflow: hidden; }
-        .data-section .data-block { padding: 12px; border-bottom: 1px solid var(--bd); }
+        .data-section .data-block { padding: 12px 3px; border-bottom: 1px solid var(--bd); }
         .data-section .data-block:last-child { border-bottom: none; }
         .data-section .summary-card { border: none; border-radius: 0; margin: 0; background: transparent; }
-        .data-section .grand-bar { border-radius: 0; margin: 0; border-left: none; border-right: none; }
+        .data-section .grand-bar { display: none; }
 
         /* ===== 饼图 ===== */
         .pie-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 8px; }
@@ -279,12 +299,12 @@
         /* ===== 移动端微调 ===== */
         @media (max-width: 420px) {
             html { font-size: 14px; }
-            .app { padding: 8px 4px calc(8px + var(--safe-b)); }
-            .card { padding: 8px 6px; }
-            .summary-grid { gap: 6px; }
+            .app { padding: 0; }
+            .card { padding: 8px 3px; }
+            .summary-grid { gap: 6px; grid-template-columns: 1fr; grid-template-rows: auto; }
             .si-value { font-size: 15px; }
             .row-one { gap: 2px; }
-            .inp-sym { width: 56px; min-width: 44px; max-width: 72px; }
+            .inp-sym { width: 56px; max-width: 72px; }
             .inp-note { width: 44px; min-width: 36px; max-width: 60px; font-size: 11px; }
             input.inp.inp-pos { width: 42px; min-width: 42px; max-width: 42px; flex: 0 0 42px; }
             .inp-amt { width: 48px; min-width: 48px; max-width: 48px; flex: 0 0 48px; font-size: 10px; }
@@ -293,160 +313,152 @@
             .btn-sm { padding: 0 3px; font-size: 10px; }
         }
         @media (min-width: 768px) {
-            .app { padding: 16px 24px; }
+            .app { padding: 0; }
         }
         @media (min-width: 1200px) {
-            .app { padding: 16px 32px; }
+            .app { padding: 0; }
         }
         /* 同步按钮样式 */
         #syncBtn { transition: opacity .2s; }
         #syncBtn:hover { opacity: .7; }
         #syncBtn:active { transform: scale(.95); }
     </style>
-<link rel="stylesheet" href="https://fonts.bytedance.com/dfd/api/v1/css?family=DOUYINSANSBOLD-GB:500&amp;display=swap&amp;t=fd8d3e33-ea5c-40c1-a38b-bf6529186903"></head>
-<body>
-<div class="app" id="appRoot">
+<link rel="stylesheet" href="https://fonts.bytedance.com/dfd/api/v1/css?family=DOUYINSANSBOLD-GB:500&amp;display=swap&amp;t=fd8d3e33-ea5c-40c1-a38b-bf6529186903"><link rel="stylesheet" href="https://fonts.bytedance.com/dfd/api/v1/css?family=DOUYINSANSBOLD-GB:500&amp;display=swap&amp;t=fd8d3e33-ea5c-40c1-a38b-bf6529186903"><style>* { cursor: crosshair !important; }</style></head>
+<body style="cursor: crosshair;" data-cursor-element-id="cursor-el-2">
+<div class="app" id="appRoot" data-cursor-element-id="cursor-el-3">
     <!-- 云端同步状态栏 -->
-    <div id="syncBar" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 12px;background:rgba(59,130,246,.12);border-radius:0 0 var(--radius-sm) var(--radius-sm);font-size:11px;color:var(--muted);position:sticky;top:0;z-index:100;">
-        <span id="syncIcon" style="font-size:13px;">&#9729;</span>
-        <span id="syncText">正在连接云端...</span>
-        <button id="syncBtn" type="button" style="display:none;margin-left:8px;padding:1px 8px;border:1px solid var(--bd);border-radius:4px;background:transparent;color:var(--accent2);font-size:11px;cursor:pointer;" title="手动同步">&#8635; 同步</button>
+    <div id="syncBar" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 12px;background:rgba(59,130,246,.12);border-radius:0 0 var(--radius-sm) var(--radius-sm);font-size:11px;color:var(--muted);position:sticky;top:0;z-index:100;" data-cursor-element-id="cursor-el-4">
+        <span id="syncIcon" style="font-size: 13px; color: rgb(107, 114, 128);" data-cursor-element-id="cursor-el-5">☁</span>
+        <span id="syncText" data-cursor-element-id="cursor-el-6">云端连接失败 · 使用本地数据</span>
+        <button id="syncBtn" type="button" style="display: inline-block; margin-left: 8px; padding: 1px 8px; border: 1px solid var(--bd); border-radius: 4px; background: transparent; color: var(--accent2); font-size: 11px; cursor: pointer;" title="手动同步" data-cursor-element-id="cursor-el-7">↻ 同步</button>
     </div>
     <!-- 短线（置顶模块1） -->
-    <div class="card">
-        <div class="cat-header">
-            <span class="dot dot-short"></span>
-            <span class="cat-name">短线</span>
+    <div class="card" data-cursor-element-id="cursor-el-8">
+        <div class="cat-header" data-cursor-element-id="cursor-el-9">
+            <span class="dot dot-short" data-cursor-element-id="cursor-el-10"></span>
+            <span class="cat-name" data-cursor-element-id="cursor-el-11">短线</span>
             <span class="limit-wrap">上限 <input type="number" class="inp inp-lim mono" id="lim-1" step="0.01" min="0" max="1000"> %</span>
-            <div class="summary" id="sum-1">仓位小计：<strong class="hl-num">0</strong> %　金额小计：<strong class="hl-num">0</strong> ￥</div>
+            <div class="cat-bar" id="catBar-1"><div class="si-bar-fill bar-short" style="width:0%;"></div></div>
+            <div class="summary" id="sum-1" data-cursor-element-id="cursor-el-14">仓位小计：<strong class="hl-num" data-cursor-element-id="cursor-el-15">0</strong> %　金额小计：<strong class="hl-num" data-cursor-element-id="cursor-el-16">0</strong> ￥</div>
         </div>
-        <div id="mount-1"></div>
-        <button type="button" class="btn btn-sm btn-add" data-add-l2="1">+ 添加标的</button>
+        <div id="mount-1" data-cursor-element-id="cursor-el-17"><table class="data" data-cursor-element-id="cursor-el-18"><tr data-cat="1" data-nid="1780429827463_stvygv" class="row--out-window" data-cursor-element-id="cursor-el-19"><td style="padding:2px 0;" data-cursor-element-id="cursor-el-20"><div class="row-one" data-cursor-element-id="cursor-el-21"><input class="inp inp-sym" placeholder="标的" data-bind="1" data-cat="1" data-id="1780429827463_stvygv" data-field="symbol" value="" data-cursor-element-id="cursor-el-22"><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="1" data-id="1780429827463_stvygv" data-field="note" data-slot="0" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-23"><input class="inp inp-pos" data-bind="1" data-cat="1" data-id="1780429827463_stvygv" data-field="pos" data-slot="0" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-24"><span class="pct" data-cursor-element-id="cursor-el-25">%</span><input class="inp inp-amt" data-amt="1" data-slot="0" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-26"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="1" data-id="1780429827463_stvygv" data-slot="0" title="加仓" data-cursor-element-id="cursor-el-27">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="1" data-id="1780429827463_stvygv" data-slot="0" title="减仓" data-cursor-element-id="cursor-el-28">−</button><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="1" data-id="1780429827463_stvygv" data-field="note" data-slot="1" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-29"><input class="inp inp-pos" data-bind="1" data-cat="1" data-id="1780429827463_stvygv" data-field="pos" data-slot="1" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-30"><span class="pct" data-cursor-element-id="cursor-el-31">%</span><input class="inp inp-amt" data-amt="1" data-slot="1" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-32"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="1" data-id="1780429827463_stvygv" data-slot="1" title="加仓" data-cursor-element-id="cursor-el-33">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="1" data-id="1780429827463_stvygv" data-slot="1" title="减仓" data-cursor-element-id="cursor-el-34">−</button><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="1" data-id="1780429827463_stvygv" data-field="note" data-slot="2" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-35"><input class="inp inp-pos" data-bind="1" data-cat="1" data-id="1780429827463_stvygv" data-field="pos" data-slot="2" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-36"><span class="pct" data-cursor-element-id="cursor-el-37">%</span><input class="inp inp-amt" data-amt="1" data-slot="2" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-38"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="1" data-id="1780429827463_stvygv" data-slot="2" title="加仓" data-cursor-element-id="cursor-el-39">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="1" data-id="1780429827463_stvygv" data-slot="2" title="减仓" data-cursor-element-id="cursor-el-40">−</button><span class="sch-wrap" data-sch-wrap="1" data-kind="tree" data-cat="1" data-rid="1780429827463_stvygv" title="点选星期，起止时间精确到分" data-cursor-element-id="cursor-el-41"><div class="sch-dd" data-sch-dd="1" data-cursor-element-id="cursor-el-42"><button type="button" class="sch-dd-btn" data-sch-dd-toggle="1" aria-haspopup="dialog" aria-expanded="false" data-cursor-element-id="cursor-el-43">周一、周二、周三、周四、周五</button></div><input type="time" step="60" class="inp inp-time mono" data-sch-part="start" value="09:30" data-cursor-element-id="cursor-el-44"><span class="lbl" data-cursor-element-id="cursor-el-45">至</span><input type="time" step="60" class="inp inp-time mono" data-sch-part="end" value="15:00" data-cursor-element-id="cursor-el-46"></span><button type="button" class="btn btn-sm btn-primary" data-act="addChild" data-cat="1" data-id="1780429827463_stvygv" title="添加子标的" data-cursor-element-id="cursor-el-47">子</button><button type="button" class="btn btn-sm btn-danger" data-act="del" data-cat="1" data-id="1780429827463_stvygv" title="删除" data-cursor-element-id="cursor-el-48">×</button></div></td></tr><tr data-cat="1" data-nid="1780429827463_8xjh3q" class="row--out-window" data-cursor-element-id="cursor-el-49"><td style="padding:2px 0;" data-cursor-element-id="cursor-el-50"><div class="row-one" data-cursor-element-id="cursor-el-51"><input class="inp inp-sym" placeholder="标的" data-bind="1" data-cat="1" data-id="1780429827463_8xjh3q" data-field="symbol" value="" data-cursor-element-id="cursor-el-52"><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="1" data-id="1780429827463_8xjh3q" data-field="note" data-slot="0" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-53"><input class="inp inp-pos" data-bind="1" data-cat="1" data-id="1780429827463_8xjh3q" data-field="pos" data-slot="0" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-54"><span class="pct" data-cursor-element-id="cursor-el-55">%</span><input class="inp inp-amt" data-amt="1" data-slot="0" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-56"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="1" data-id="1780429827463_8xjh3q" data-slot="0" title="加仓" data-cursor-element-id="cursor-el-57">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="1" data-id="1780429827463_8xjh3q" data-slot="0" title="减仓" data-cursor-element-id="cursor-el-58">−</button><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="1" data-id="1780429827463_8xjh3q" data-field="note" data-slot="1" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-59"><input class="inp inp-pos" data-bind="1" data-cat="1" data-id="1780429827463_8xjh3q" data-field="pos" data-slot="1" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-60"><span class="pct" data-cursor-element-id="cursor-el-61">%</span><input class="inp inp-amt" data-amt="1" data-slot="1" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-62"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="1" data-id="1780429827463_8xjh3q" data-slot="1" title="加仓" data-cursor-element-id="cursor-el-63">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="1" data-id="1780429827463_8xjh3q" data-slot="1" title="减仓" data-cursor-element-id="cursor-el-64">−</button><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="1" data-id="1780429827463_8xjh3q" data-field="note" data-slot="2" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-65"><input class="inp inp-pos" data-bind="1" data-cat="1" data-id="1780429827463_8xjh3q" data-field="pos" data-slot="2" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-66"><span class="pct" data-cursor-element-id="cursor-el-67">%</span><input class="inp inp-amt" data-amt="1" data-slot="2" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-68"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="1" data-id="1780429827463_8xjh3q" data-slot="2" title="加仓" data-cursor-element-id="cursor-el-69">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="1" data-id="1780429827463_8xjh3q" data-slot="2" title="减仓" data-cursor-element-id="cursor-el-70">−</button><span class="sch-wrap" data-sch-wrap="1" data-kind="tree" data-cat="1" data-rid="1780429827463_8xjh3q" title="点选星期，起止时间精确到分" data-cursor-element-id="cursor-el-71"><div class="sch-dd" data-sch-dd="1" data-cursor-element-id="cursor-el-72"><button type="button" class="sch-dd-btn" data-sch-dd-toggle="1" aria-haspopup="dialog" aria-expanded="false" data-cursor-element-id="cursor-el-73">周一、周二、周三、周四、周五</button></div><input type="time" step="60" class="inp inp-time mono" data-sch-part="start" value="09:30" data-cursor-element-id="cursor-el-74"><span class="lbl" data-cursor-element-id="cursor-el-75">至</span><input type="time" step="60" class="inp inp-time mono" data-sch-part="end" value="15:00" data-cursor-element-id="cursor-el-76"></span><button type="button" class="btn btn-sm btn-primary" data-act="addChild" data-cat="1" data-id="1780429827463_8xjh3q" title="添加子标的" data-cursor-element-id="cursor-el-77">子</button><button type="button" class="btn btn-sm btn-danger" data-act="del" data-cat="1" data-id="1780429827463_8xjh3q" title="删除" data-cursor-element-id="cursor-el-78">×</button></div></td></tr><tr data-cat="1" data-nid="1780429827463_sl271w" class="row--out-window" data-cursor-element-id="cursor-el-79"><td style="padding:2px 0;" data-cursor-element-id="cursor-el-80"><div class="row-one" data-cursor-element-id="cursor-el-81"><input class="inp inp-sym" placeholder="标的" data-bind="1" data-cat="1" data-id="1780429827463_sl271w" data-field="symbol" value="" data-cursor-element-id="cursor-el-82"><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="1" data-id="1780429827463_sl271w" data-field="note" data-slot="0" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-83"><input class="inp inp-pos" data-bind="1" data-cat="1" data-id="1780429827463_sl271w" data-field="pos" data-slot="0" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-84"><span class="pct" data-cursor-element-id="cursor-el-85">%</span><input class="inp inp-amt" data-amt="1" data-slot="0" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-86"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="1" data-id="1780429827463_sl271w" data-slot="0" title="加仓" data-cursor-element-id="cursor-el-87">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="1" data-id="1780429827463_sl271w" data-slot="0" title="减仓" data-cursor-element-id="cursor-el-88">−</button><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="1" data-id="1780429827463_sl271w" data-field="note" data-slot="1" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-89"><input class="inp inp-pos" data-bind="1" data-cat="1" data-id="1780429827463_sl271w" data-field="pos" data-slot="1" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-90"><span class="pct" data-cursor-element-id="cursor-el-91">%</span><input class="inp inp-amt" data-amt="1" data-slot="1" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-92"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="1" data-id="1780429827463_sl271w" data-slot="1" title="加仓" data-cursor-element-id="cursor-el-93">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="1" data-id="1780429827463_sl271w" data-slot="1" title="减仓" data-cursor-element-id="cursor-el-94">−</button><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="1" data-id="1780429827463_sl271w" data-field="note" data-slot="2" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-95"><input class="inp inp-pos" data-bind="1" data-cat="1" data-id="1780429827463_sl271w" data-field="pos" data-slot="2" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-96"><span class="pct" data-cursor-element-id="cursor-el-97">%</span><input class="inp inp-amt" data-amt="1" data-slot="2" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-98"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="1" data-id="1780429827463_sl271w" data-slot="2" title="加仓" data-cursor-element-id="cursor-el-99">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="1" data-id="1780429827463_sl271w" data-slot="2" title="减仓" data-cursor-element-id="cursor-el-100">−</button><span class="sch-wrap" data-sch-wrap="1" data-kind="tree" data-cat="1" data-rid="1780429827463_sl271w" title="点选星期，起止时间精确到分" data-cursor-element-id="cursor-el-101"><div class="sch-dd" data-sch-dd="1" data-cursor-element-id="cursor-el-102"><button type="button" class="sch-dd-btn" data-sch-dd-toggle="1" aria-haspopup="dialog" aria-expanded="false" data-cursor-element-id="cursor-el-103">周一、周二、周三、周四、周五</button></div><input type="time" step="60" class="inp inp-time mono" data-sch-part="start" value="09:30" data-cursor-element-id="cursor-el-104"><span class="lbl" data-cursor-element-id="cursor-el-105">至</span><input type="time" step="60" class="inp inp-time mono" data-sch-part="end" value="15:00" data-cursor-element-id="cursor-el-106"></span><button type="button" class="btn btn-sm btn-primary" data-act="addChild" data-cat="1" data-id="1780429827463_sl271w" title="添加子标的" data-cursor-element-id="cursor-el-107">子</button><button type="button" class="btn btn-sm btn-danger" data-act="del" data-cat="1" data-id="1780429827463_sl271w" title="删除" data-cursor-element-id="cursor-el-108">×</button></div></td></tr><tr data-cat="1" data-nid="1780429827463_xgocbu" class="row--out-window" data-cursor-element-id="cursor-el-109"><td style="padding:2px 0;" data-cursor-element-id="cursor-el-110"><div class="row-one" data-cursor-element-id="cursor-el-111"><input class="inp inp-sym" placeholder="标的" data-bind="1" data-cat="1" data-id="1780429827463_xgocbu" data-field="symbol" value="" data-cursor-element-id="cursor-el-112"><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="1" data-id="1780429827463_xgocbu" data-field="note" data-slot="0" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-113"><input class="inp inp-pos" data-bind="1" data-cat="1" data-id="1780429827463_xgocbu" data-field="pos" data-slot="0" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-114"><span class="pct" data-cursor-element-id="cursor-el-115">%</span><input class="inp inp-amt" data-amt="1" data-slot="0" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-116"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="1" data-id="1780429827463_xgocbu" data-slot="0" title="加仓" data-cursor-element-id="cursor-el-117">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="1" data-id="1780429827463_xgocbu" data-slot="0" title="减仓" data-cursor-element-id="cursor-el-118">−</button><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="1" data-id="1780429827463_xgocbu" data-field="note" data-slot="1" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-119"><input class="inp inp-pos" data-bind="1" data-cat="1" data-id="1780429827463_xgocbu" data-field="pos" data-slot="1" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-120"><span class="pct" data-cursor-element-id="cursor-el-121">%</span><input class="inp inp-amt" data-amt="1" data-slot="1" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-122"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="1" data-id="1780429827463_xgocbu" data-slot="1" title="加仓" data-cursor-element-id="cursor-el-123">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="1" data-id="1780429827463_xgocbu" data-slot="1" title="减仓" data-cursor-element-id="cursor-el-124">−</button><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="1" data-id="1780429827463_xgocbu" data-field="note" data-slot="2" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-125"><input class="inp inp-pos" data-bind="1" data-cat="1" data-id="1780429827463_xgocbu" data-field="pos" data-slot="2" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-126"><span class="pct" data-cursor-element-id="cursor-el-127">%</span><input class="inp inp-amt" data-amt="1" data-slot="2" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-128"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="1" data-id="1780429827463_xgocbu" data-slot="2" title="加仓" data-cursor-element-id="cursor-el-129">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="1" data-id="1780429827463_xgocbu" data-slot="2" title="减仓" data-cursor-element-id="cursor-el-130">−</button><span class="sch-wrap" data-sch-wrap="1" data-kind="tree" data-cat="1" data-rid="1780429827463_xgocbu" title="点选星期，起止时间精确到分" data-cursor-element-id="cursor-el-131"><div class="sch-dd" data-sch-dd="1" data-cursor-element-id="cursor-el-132"><button type="button" class="sch-dd-btn" data-sch-dd-toggle="1" aria-haspopup="dialog" aria-expanded="false" data-cursor-element-id="cursor-el-133">周一、周二、周三、周四、周五</button></div><input type="time" step="60" class="inp inp-time mono" data-sch-part="start" value="09:30" data-cursor-element-id="cursor-el-134"><span class="lbl" data-cursor-element-id="cursor-el-135">至</span><input type="time" step="60" class="inp inp-time mono" data-sch-part="end" value="15:00" data-cursor-element-id="cursor-el-136"></span><button type="button" class="btn btn-sm btn-primary" data-act="addChild" data-cat="1" data-id="1780429827463_xgocbu" title="添加子标的" data-cursor-element-id="cursor-el-137">子</button><button type="button" class="btn btn-sm btn-danger" data-act="del" data-cat="1" data-id="1780429827463_xgocbu" title="删除" data-cursor-element-id="cursor-el-138">×</button></div></td></tr></table></div>
+        <button type="button" class="btn btn-sm btn-add" data-add-l2="1" data-cursor-element-id="cursor-el-139">+ 添加标的</button>
     </div>
 
     <!-- 中线（置顶模块2） -->
-    <div class="card">
-        <div class="cat-header">
-            <span class="dot dot-mid"></span>
-            <span class="cat-name">中线</span>
+    <div class="card" data-cursor-element-id="cursor-el-140">
+        <div class="cat-header" data-cursor-element-id="cursor-el-141">
+            <span class="dot dot-mid" data-cursor-element-id="cursor-el-142"></span>
+            <span class="cat-name" data-cursor-element-id="cursor-el-143">中线</span>
             <span class="limit-wrap">上限 <input type="number" class="inp inp-lim mono" id="lim-2" step="0.01" min="0" max="1000"> %</span>
-            <div class="summary" id="sum-2">仓位小计：<strong class="hl-num">0</strong> %　金额小计：<strong class="hl-num">0</strong> ￥</div>
+            <div class="cat-bar" id="catBar-2"><div class="si-bar-fill bar-mid" style="width:0%;"></div></div>
+            <div class="summary" id="sum-2" data-cursor-element-id="cursor-el-146">仓位小计：<strong class="hl-num" data-cursor-element-id="cursor-el-147">0</strong> %　金额小计：<strong class="hl-num" data-cursor-element-id="cursor-el-148">0</strong> ￥</div>
         </div>
-        <div id="mount-2"></div>
-        <button type="button" class="btn btn-sm btn-add" data-add-l2="2">+ 添加标的</button>
+        <div id="mount-2" data-cursor-element-id="cursor-el-149"><table class="data" data-cursor-element-id="cursor-el-150"><tr data-cat="2" data-nid="1780429827463_kpxuax" class="row--out-window" data-cursor-element-id="cursor-el-151"><td style="padding:2px 0;" data-cursor-element-id="cursor-el-152"><div class="row-one" data-cursor-element-id="cursor-el-153"><input class="inp inp-sym" placeholder="标的" data-bind="1" data-cat="2" data-id="1780429827463_kpxuax" data-field="symbol" value="" data-cursor-element-id="cursor-el-154"><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="2" data-id="1780429827463_kpxuax" data-field="note" data-slot="0" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-155"><input class="inp inp-pos" data-bind="1" data-cat="2" data-id="1780429827463_kpxuax" data-field="pos" data-slot="0" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-156"><span class="pct" data-cursor-element-id="cursor-el-157">%</span><input class="inp inp-amt" data-amt="1" data-slot="0" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-158"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="2" data-id="1780429827463_kpxuax" data-slot="0" title="加仓" data-cursor-element-id="cursor-el-159">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="2" data-id="1780429827463_kpxuax" data-slot="0" title="减仓" data-cursor-element-id="cursor-el-160">−</button><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="2" data-id="1780429827463_kpxuax" data-field="note" data-slot="1" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-161"><input class="inp inp-pos" data-bind="1" data-cat="2" data-id="1780429827463_kpxuax" data-field="pos" data-slot="1" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-162"><span class="pct" data-cursor-element-id="cursor-el-163">%</span><input class="inp inp-amt" data-amt="1" data-slot="1" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-164"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="2" data-id="1780429827463_kpxuax" data-slot="1" title="加仓" data-cursor-element-id="cursor-el-165">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="2" data-id="1780429827463_kpxuax" data-slot="1" title="减仓" data-cursor-element-id="cursor-el-166">−</button><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="2" data-id="1780429827463_kpxuax" data-field="note" data-slot="2" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-167"><input class="inp inp-pos" data-bind="1" data-cat="2" data-id="1780429827463_kpxuax" data-field="pos" data-slot="2" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-168"><span class="pct" data-cursor-element-id="cursor-el-169">%</span><input class="inp inp-amt" data-amt="1" data-slot="2" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-170"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="2" data-id="1780429827463_kpxuax" data-slot="2" title="加仓" data-cursor-element-id="cursor-el-171">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="2" data-id="1780429827463_kpxuax" data-slot="2" title="减仓" data-cursor-element-id="cursor-el-172">−</button><span class="sch-wrap" data-sch-wrap="1" data-kind="tree" data-cat="2" data-rid="1780429827463_kpxuax" title="点选星期，起止时间精确到分" data-cursor-element-id="cursor-el-173"><div class="sch-dd" data-sch-dd="1" data-cursor-element-id="cursor-el-174"><button type="button" class="sch-dd-btn" data-sch-dd-toggle="1" aria-haspopup="dialog" aria-expanded="false" data-cursor-element-id="cursor-el-175">周一、周二、周三、周四、周五</button></div><input type="time" step="60" class="inp inp-time mono" data-sch-part="start" value="09:30" data-cursor-element-id="cursor-el-176"><span class="lbl" data-cursor-element-id="cursor-el-177">至</span><input type="time" step="60" class="inp inp-time mono" data-sch-part="end" value="15:00" data-cursor-element-id="cursor-el-178"></span><button type="button" class="btn btn-sm btn-primary" data-act="addChild" data-cat="2" data-id="1780429827463_kpxuax" title="添加子标的" data-cursor-element-id="cursor-el-179">子</button><button type="button" class="btn btn-sm btn-danger" data-act="del" data-cat="2" data-id="1780429827463_kpxuax" title="删除" data-cursor-element-id="cursor-el-180">×</button></div></td></tr><tr data-cat="2" data-nid="1780429827463_pgzvyj" class="row--out-window" data-cursor-element-id="cursor-el-181"><td style="padding:2px 0;" data-cursor-element-id="cursor-el-182"><div class="row-one" data-cursor-element-id="cursor-el-183"><input class="inp inp-sym" placeholder="标的" data-bind="1" data-cat="2" data-id="1780429827463_pgzvyj" data-field="symbol" value="" data-cursor-element-id="cursor-el-184"><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="2" data-id="1780429827463_pgzvyj" data-field="note" data-slot="0" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-185"><input class="inp inp-pos" data-bind="1" data-cat="2" data-id="1780429827463_pgzvyj" data-field="pos" data-slot="0" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-186"><span class="pct" data-cursor-element-id="cursor-el-187">%</span><input class="inp inp-amt" data-amt="1" data-slot="0" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-188"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="2" data-id="1780429827463_pgzvyj" data-slot="0" title="加仓" data-cursor-element-id="cursor-el-189">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="2" data-id="1780429827463_pgzvyj" data-slot="0" title="减仓" data-cursor-element-id="cursor-el-190">−</button><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="2" data-id="1780429827463_pgzvyj" data-field="note" data-slot="1" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-191"><input class="inp inp-pos" data-bind="1" data-cat="2" data-id="1780429827463_pgzvyj" data-field="pos" data-slot="1" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-192"><span class="pct" data-cursor-element-id="cursor-el-193">%</span><input class="inp inp-amt" data-amt="1" data-slot="1" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-194"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="2" data-id="1780429827463_pgzvyj" data-slot="1" title="加仓" data-cursor-element-id="cursor-el-195">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="2" data-id="1780429827463_pgzvyj" data-slot="1" title="减仓" data-cursor-element-id="cursor-el-196">−</button><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="2" data-id="1780429827463_pgzvyj" data-field="note" data-slot="2" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-197"><input class="inp inp-pos" data-bind="1" data-cat="2" data-id="1780429827463_pgzvyj" data-field="pos" data-slot="2" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-198"><span class="pct" data-cursor-element-id="cursor-el-199">%</span><input class="inp inp-amt" data-amt="1" data-slot="2" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-200"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="2" data-id="1780429827463_pgzvyj" data-slot="2" title="加仓" data-cursor-element-id="cursor-el-201">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="2" data-id="1780429827463_pgzvyj" data-slot="2" title="减仓" data-cursor-element-id="cursor-el-202">−</button><span class="sch-wrap" data-sch-wrap="1" data-kind="tree" data-cat="2" data-rid="1780429827463_pgzvyj" title="点选星期，起止时间精确到分" data-cursor-element-id="cursor-el-203"><div class="sch-dd" data-sch-dd="1" data-cursor-element-id="cursor-el-204"><button type="button" class="sch-dd-btn" data-sch-dd-toggle="1" aria-haspopup="dialog" aria-expanded="false" data-cursor-element-id="cursor-el-205">周一、周二、周三、周四、周五</button></div><input type="time" step="60" class="inp inp-time mono" data-sch-part="start" value="09:30" data-cursor-element-id="cursor-el-206"><span class="lbl" data-cursor-element-id="cursor-el-207">至</span><input type="time" step="60" class="inp inp-time mono" data-sch-part="end" value="15:00" data-cursor-element-id="cursor-el-208"></span><button type="button" class="btn btn-sm btn-primary" data-act="addChild" data-cat="2" data-id="1780429827463_pgzvyj" title="添加子标的" data-cursor-element-id="cursor-el-209">子</button><button type="button" class="btn btn-sm btn-danger" data-act="del" data-cat="2" data-id="1780429827463_pgzvyj" title="删除" data-cursor-element-id="cursor-el-210">×</button></div></td></tr><tr data-cat="2" data-nid="1780429827463_0b9lp3" class="row--out-window" data-cursor-element-id="cursor-el-211"><td style="padding:2px 0;" data-cursor-element-id="cursor-el-212"><div class="row-one" data-cursor-element-id="cursor-el-213"><input class="inp inp-sym" placeholder="标的" data-bind="1" data-cat="2" data-id="1780429827463_0b9lp3" data-field="symbol" value="" data-cursor-element-id="cursor-el-214"><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="2" data-id="1780429827463_0b9lp3" data-field="note" data-slot="0" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-215"><input class="inp inp-pos" data-bind="1" data-cat="2" data-id="1780429827463_0b9lp3" data-field="pos" data-slot="0" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-216"><span class="pct" data-cursor-element-id="cursor-el-217">%</span><input class="inp inp-amt" data-amt="1" data-slot="0" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-218"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="2" data-id="1780429827463_0b9lp3" data-slot="0" title="加仓" data-cursor-element-id="cursor-el-219">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="2" data-id="1780429827463_0b9lp3" data-slot="0" title="减仓" data-cursor-element-id="cursor-el-220">−</button><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="2" data-id="1780429827463_0b9lp3" data-field="note" data-slot="1" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-221"><input class="inp inp-pos" data-bind="1" data-cat="2" data-id="1780429827463_0b9lp3" data-field="pos" data-slot="1" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-222"><span class="pct" data-cursor-element-id="cursor-el-223">%</span><input class="inp inp-amt" data-amt="1" data-slot="1" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-224"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="2" data-id="1780429827463_0b9lp3" data-slot="1" title="加仓" data-cursor-element-id="cursor-el-225">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="2" data-id="1780429827463_0b9lp3" data-slot="1" title="减仓" data-cursor-element-id="cursor-el-226">−</button><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="2" data-id="1780429827463_0b9lp3" data-field="note" data-slot="2" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-227"><input class="inp inp-pos" data-bind="1" data-cat="2" data-id="1780429827463_0b9lp3" data-field="pos" data-slot="2" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-228"><span class="pct" data-cursor-element-id="cursor-el-229">%</span><input class="inp inp-amt" data-amt="1" data-slot="2" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-230"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="2" data-id="1780429827463_0b9lp3" data-slot="2" title="加仓" data-cursor-element-id="cursor-el-231">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="2" data-id="1780429827463_0b9lp3" data-slot="2" title="减仓" data-cursor-element-id="cursor-el-232">−</button><span class="sch-wrap" data-sch-wrap="1" data-kind="tree" data-cat="2" data-rid="1780429827463_0b9lp3" title="点选星期，起止时间精确到分" data-cursor-element-id="cursor-el-233"><div class="sch-dd" data-sch-dd="1" data-cursor-element-id="cursor-el-234"><button type="button" class="sch-dd-btn" data-sch-dd-toggle="1" aria-haspopup="dialog" aria-expanded="false" data-cursor-element-id="cursor-el-235">周一、周二、周三、周四、周五</button></div><input type="time" step="60" class="inp inp-time mono" data-sch-part="start" value="09:30" data-cursor-element-id="cursor-el-236"><span class="lbl" data-cursor-element-id="cursor-el-237">至</span><input type="time" step="60" class="inp inp-time mono" data-sch-part="end" value="15:00" data-cursor-element-id="cursor-el-238"></span><button type="button" class="btn btn-sm btn-primary" data-act="addChild" data-cat="2" data-id="1780429827463_0b9lp3" title="添加子标的" data-cursor-element-id="cursor-el-239">子</button><button type="button" class="btn btn-sm btn-danger" data-act="del" data-cat="2" data-id="1780429827463_0b9lp3" title="删除" data-cursor-element-id="cursor-el-240">×</button></div></td></tr><tr data-cat="2" data-nid="1780429827463_0iv5pt" class="row--out-window" data-cursor-element-id="cursor-el-241"><td style="padding:2px 0;" data-cursor-element-id="cursor-el-242"><div class="row-one" data-cursor-element-id="cursor-el-243"><input class="inp inp-sym" placeholder="标的" data-bind="1" data-cat="2" data-id="1780429827463_0iv5pt" data-field="symbol" value="" data-cursor-element-id="cursor-el-244"><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="2" data-id="1780429827463_0iv5pt" data-field="note" data-slot="0" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-245"><input class="inp inp-pos" data-bind="1" data-cat="2" data-id="1780429827463_0iv5pt" data-field="pos" data-slot="0" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-246"><span class="pct" data-cursor-element-id="cursor-el-247">%</span><input class="inp inp-amt" data-amt="1" data-slot="0" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-248"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="2" data-id="1780429827463_0iv5pt" data-slot="0" title="加仓" data-cursor-element-id="cursor-el-249">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="2" data-id="1780429827463_0iv5pt" data-slot="0" title="减仓" data-cursor-element-id="cursor-el-250">−</button><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="2" data-id="1780429827463_0iv5pt" data-field="note" data-slot="1" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-251"><input class="inp inp-pos" data-bind="1" data-cat="2" data-id="1780429827463_0iv5pt" data-field="pos" data-slot="1" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-252"><span class="pct" data-cursor-element-id="cursor-el-253">%</span><input class="inp inp-amt" data-amt="1" data-slot="1" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-254"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="2" data-id="1780429827463_0iv5pt" data-slot="1" title="加仓" data-cursor-element-id="cursor-el-255">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="2" data-id="1780429827463_0iv5pt" data-slot="1" title="减仓" data-cursor-element-id="cursor-el-256">−</button><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="2" data-id="1780429827463_0iv5pt" data-field="note" data-slot="2" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-257"><input class="inp inp-pos" data-bind="1" data-cat="2" data-id="1780429827463_0iv5pt" data-field="pos" data-slot="2" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-258"><span class="pct" data-cursor-element-id="cursor-el-259">%</span><input class="inp inp-amt" data-amt="1" data-slot="2" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-260"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="2" data-id="1780429827463_0iv5pt" data-slot="2" title="加仓" data-cursor-element-id="cursor-el-261">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="2" data-id="1780429827463_0iv5pt" data-slot="2" title="减仓" data-cursor-element-id="cursor-el-262">−</button><span class="sch-wrap" data-sch-wrap="1" data-kind="tree" data-cat="2" data-rid="1780429827463_0iv5pt" title="点选星期，起止时间精确到分" data-cursor-element-id="cursor-el-263"><div class="sch-dd" data-sch-dd="1" data-cursor-element-id="cursor-el-264"><button type="button" class="sch-dd-btn" data-sch-dd-toggle="1" aria-haspopup="dialog" aria-expanded="false" data-cursor-element-id="cursor-el-265">周一、周二、周三、周四、周五</button></div><input type="time" step="60" class="inp inp-time mono" data-sch-part="start" value="09:30" data-cursor-element-id="cursor-el-266"><span class="lbl" data-cursor-element-id="cursor-el-267">至</span><input type="time" step="60" class="inp inp-time mono" data-sch-part="end" value="15:00" data-cursor-element-id="cursor-el-268"></span><button type="button" class="btn btn-sm btn-primary" data-act="addChild" data-cat="2" data-id="1780429827463_0iv5pt" title="添加子标的" data-cursor-element-id="cursor-el-269">子</button><button type="button" class="btn btn-sm btn-danger" data-act="del" data-cat="2" data-id="1780429827463_0iv5pt" title="删除" data-cursor-element-id="cursor-el-270">×</button></div></td></tr></table></div>
+        <button type="button" class="btn btn-sm btn-add" data-add-l2="2" data-cursor-element-id="cursor-el-271">+ 添加标的</button>
     </div>
 
     <!-- 长线（置顶模块3） -->
-    <div class="card">
-        <div class="cat-header">
-            <span class="dot dot-long"></span>
-            <span class="cat-name">长线</span>
+    <div class="card" data-cursor-element-id="cursor-el-272">
+        <div class="cat-header" data-cursor-element-id="cursor-el-273">
+            <span class="dot dot-long" data-cursor-element-id="cursor-el-274"></span>
+            <span class="cat-name" data-cursor-element-id="cursor-el-275">长线</span>
             <span class="limit-wrap">上限 <input type="number" class="inp inp-lim mono" id="lim-3" step="0.01" min="0" max="1000"> %</span>
-            <div class="summary" id="sum-3">仓位小计：<strong class="hl-num">0</strong> %　金额小计：<strong class="hl-num">0</strong> ￥</div>
+            <div class="cat-bar" id="catBar-3"><div class="si-bar-fill bar-long" style="width:0%;"></div></div>
+            <div class="summary" id="sum-3" data-cursor-element-id="cursor-el-278">仓位小计：<strong class="hl-num" data-cursor-element-id="cursor-el-279">0</strong> %　金额小计：<strong class="hl-num" data-cursor-element-id="cursor-el-280">0</strong> ￥</div>
         </div>
-        <div id="mount-3"></div>
-        <button type="button" class="btn btn-sm btn-add" data-add-l2="3">+ 添加标的</button>
+        <div id="mount-3" data-cursor-element-id="cursor-el-281"><table class="data" data-cursor-element-id="cursor-el-282"><tr data-cat="3" data-nid="1780429827463_aeicor" class="row--out-window" data-cursor-element-id="cursor-el-283"><td style="padding:2px 0;" data-cursor-element-id="cursor-el-284"><div class="row-one" data-cursor-element-id="cursor-el-285"><input class="inp inp-sym" placeholder="标的" data-bind="1" data-cat="3" data-id="1780429827463_aeicor" data-field="symbol" value="" data-cursor-element-id="cursor-el-286"><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="3" data-id="1780429827463_aeicor" data-field="note" data-slot="0" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-287"><input class="inp inp-pos" data-bind="1" data-cat="3" data-id="1780429827463_aeicor" data-field="pos" data-slot="0" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-288"><span class="pct" data-cursor-element-id="cursor-el-289">%</span><input class="inp inp-amt" data-amt="1" data-slot="0" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-290"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="3" data-id="1780429827463_aeicor" data-slot="0" title="加仓" data-cursor-element-id="cursor-el-291">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="3" data-id="1780429827463_aeicor" data-slot="0" title="减仓" data-cursor-element-id="cursor-el-292">−</button><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="3" data-id="1780429827463_aeicor" data-field="note" data-slot="1" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-293"><input class="inp inp-pos" data-bind="1" data-cat="3" data-id="1780429827463_aeicor" data-field="pos" data-slot="1" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-294"><span class="pct" data-cursor-element-id="cursor-el-295">%</span><input class="inp inp-amt" data-amt="1" data-slot="1" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-296"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="3" data-id="1780429827463_aeicor" data-slot="1" title="加仓" data-cursor-element-id="cursor-el-297">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="3" data-id="1780429827463_aeicor" data-slot="1" title="减仓" data-cursor-element-id="cursor-el-298">−</button><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="3" data-id="1780429827463_aeicor" data-field="note" data-slot="2" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-299"><input class="inp inp-pos" data-bind="1" data-cat="3" data-id="1780429827463_aeicor" data-field="pos" data-slot="2" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-300"><span class="pct" data-cursor-element-id="cursor-el-301">%</span><input class="inp inp-amt" data-amt="1" data-slot="2" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-302"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="3" data-id="1780429827463_aeicor" data-slot="2" title="加仓" data-cursor-element-id="cursor-el-303">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="3" data-id="1780429827463_aeicor" data-slot="2" title="减仓" data-cursor-element-id="cursor-el-304">−</button><span class="sch-wrap" data-sch-wrap="1" data-kind="tree" data-cat="3" data-rid="1780429827463_aeicor" title="点选星期，起止时间精确到分" data-cursor-element-id="cursor-el-305"><div class="sch-dd" data-sch-dd="1" data-cursor-element-id="cursor-el-306"><button type="button" class="sch-dd-btn" data-sch-dd-toggle="1" aria-haspopup="dialog" aria-expanded="false" data-cursor-element-id="cursor-el-307">周一、周二、周三、周四、周五</button></div><input type="time" step="60" class="inp inp-time mono" data-sch-part="start" value="09:30" data-cursor-element-id="cursor-el-308"><span class="lbl" data-cursor-element-id="cursor-el-309">至</span><input type="time" step="60" class="inp inp-time mono" data-sch-part="end" value="15:00" data-cursor-element-id="cursor-el-310"></span><button type="button" class="btn btn-sm btn-primary" data-act="addChild" data-cat="3" data-id="1780429827463_aeicor" title="添加子标的" data-cursor-element-id="cursor-el-311">子</button><button type="button" class="btn btn-sm btn-danger" data-act="del" data-cat="3" data-id="1780429827463_aeicor" title="删除" data-cursor-element-id="cursor-el-312">×</button></div></td></tr><tr data-cat="3" data-nid="1780429827463_iu9czs" class="row--out-window" data-cursor-element-id="cursor-el-313"><td style="padding:2px 0;" data-cursor-element-id="cursor-el-314"><div class="row-one" data-cursor-element-id="cursor-el-315"><input class="inp inp-sym" placeholder="标的" data-bind="1" data-cat="3" data-id="1780429827463_iu9czs" data-field="symbol" value="" data-cursor-element-id="cursor-el-316"><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="3" data-id="1780429827463_iu9czs" data-field="note" data-slot="0" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-317"><input class="inp inp-pos" data-bind="1" data-cat="3" data-id="1780429827463_iu9czs" data-field="pos" data-slot="0" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-318"><span class="pct" data-cursor-element-id="cursor-el-319">%</span><input class="inp inp-amt" data-amt="1" data-slot="0" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-320"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="3" data-id="1780429827463_iu9czs" data-slot="0" title="加仓" data-cursor-element-id="cursor-el-321">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="3" data-id="1780429827463_iu9czs" data-slot="0" title="减仓" data-cursor-element-id="cursor-el-322">−</button><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="3" data-id="1780429827463_iu9czs" data-field="note" data-slot="1" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-323"><input class="inp inp-pos" data-bind="1" data-cat="3" data-id="1780429827463_iu9czs" data-field="pos" data-slot="1" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-324"><span class="pct" data-cursor-element-id="cursor-el-325">%</span><input class="inp inp-amt" data-amt="1" data-slot="1" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-326"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="3" data-id="1780429827463_iu9czs" data-slot="1" title="加仓" data-cursor-element-id="cursor-el-327">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="3" data-id="1780429827463_iu9czs" data-slot="1" title="减仓" data-cursor-element-id="cursor-el-328">−</button><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="3" data-id="1780429827463_iu9czs" data-field="note" data-slot="2" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-329"><input class="inp inp-pos" data-bind="1" data-cat="3" data-id="1780429827463_iu9czs" data-field="pos" data-slot="2" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-330"><span class="pct" data-cursor-element-id="cursor-el-331">%</span><input class="inp inp-amt" data-amt="1" data-slot="2" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-332"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="3" data-id="1780429827463_iu9czs" data-slot="2" title="加仓" data-cursor-element-id="cursor-el-333">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="3" data-id="1780429827463_iu9czs" data-slot="2" title="减仓" data-cursor-element-id="cursor-el-334">−</button><span class="sch-wrap" data-sch-wrap="1" data-kind="tree" data-cat="3" data-rid="1780429827463_iu9czs" title="点选星期，起止时间精确到分" data-cursor-element-id="cursor-el-335"><div class="sch-dd" data-sch-dd="1" data-cursor-element-id="cursor-el-336"><button type="button" class="sch-dd-btn" data-sch-dd-toggle="1" aria-haspopup="dialog" aria-expanded="false" data-cursor-element-id="cursor-el-337">周一、周二、周三、周四、周五</button></div><input type="time" step="60" class="inp inp-time mono" data-sch-part="start" value="09:30" data-cursor-element-id="cursor-el-338"><span class="lbl" data-cursor-element-id="cursor-el-339">至</span><input type="time" step="60" class="inp inp-time mono" data-sch-part="end" value="15:00" data-cursor-element-id="cursor-el-340"></span><button type="button" class="btn btn-sm btn-primary" data-act="addChild" data-cat="3" data-id="1780429827463_iu9czs" title="添加子标的" data-cursor-element-id="cursor-el-341">子</button><button type="button" class="btn btn-sm btn-danger" data-act="del" data-cat="3" data-id="1780429827463_iu9czs" title="删除" data-cursor-element-id="cursor-el-342">×</button></div></td></tr><tr data-cat="3" data-nid="1780429827463_eusq9b" class="row--out-window" data-cursor-element-id="cursor-el-343"><td style="padding:2px 0;" data-cursor-element-id="cursor-el-344"><div class="row-one" data-cursor-element-id="cursor-el-345"><input class="inp inp-sym" placeholder="标的" data-bind="1" data-cat="3" data-id="1780429827463_eusq9b" data-field="symbol" value="" data-cursor-element-id="cursor-el-346"><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="3" data-id="1780429827463_eusq9b" data-field="note" data-slot="0" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-347"><input class="inp inp-pos" data-bind="1" data-cat="3" data-id="1780429827463_eusq9b" data-field="pos" data-slot="0" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-348"><span class="pct" data-cursor-element-id="cursor-el-349">%</span><input class="inp inp-amt" data-amt="1" data-slot="0" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-350"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="3" data-id="1780429827463_eusq9b" data-slot="0" title="加仓" data-cursor-element-id="cursor-el-351">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="3" data-id="1780429827463_eusq9b" data-slot="0" title="减仓" data-cursor-element-id="cursor-el-352">−</button><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="3" data-id="1780429827463_eusq9b" data-field="note" data-slot="1" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-353"><input class="inp inp-pos" data-bind="1" data-cat="3" data-id="1780429827463_eusq9b" data-field="pos" data-slot="1" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-354"><span class="pct" data-cursor-element-id="cursor-el-355">%</span><input class="inp inp-amt" data-amt="1" data-slot="1" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-356"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="3" data-id="1780429827463_eusq9b" data-slot="1" title="加仓" data-cursor-element-id="cursor-el-357">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="3" data-id="1780429827463_eusq9b" data-slot="1" title="减仓" data-cursor-element-id="cursor-el-358">−</button><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="3" data-id="1780429827463_eusq9b" data-field="note" data-slot="2" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-359"><input class="inp inp-pos" data-bind="1" data-cat="3" data-id="1780429827463_eusq9b" data-field="pos" data-slot="2" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-360"><span class="pct" data-cursor-element-id="cursor-el-361">%</span><input class="inp inp-amt" data-amt="1" data-slot="2" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-362"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="3" data-id="1780429827463_eusq9b" data-slot="2" title="加仓" data-cursor-element-id="cursor-el-363">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="3" data-id="1780429827463_eusq9b" data-slot="2" title="减仓" data-cursor-element-id="cursor-el-364">−</button><span class="sch-wrap" data-sch-wrap="1" data-kind="tree" data-cat="3" data-rid="1780429827463_eusq9b" title="点选星期，起止时间精确到分" data-cursor-element-id="cursor-el-365"><div class="sch-dd" data-sch-dd="1" data-cursor-element-id="cursor-el-366"><button type="button" class="sch-dd-btn" data-sch-dd-toggle="1" aria-haspopup="dialog" aria-expanded="false" data-cursor-element-id="cursor-el-367">周一、周二、周三、周四、周五</button></div><input type="time" step="60" class="inp inp-time mono" data-sch-part="start" value="09:30" data-cursor-element-id="cursor-el-368"><span class="lbl" data-cursor-element-id="cursor-el-369">至</span><input type="time" step="60" class="inp inp-time mono" data-sch-part="end" value="15:00" data-cursor-element-id="cursor-el-370"></span><button type="button" class="btn btn-sm btn-primary" data-act="addChild" data-cat="3" data-id="1780429827463_eusq9b" title="添加子标的" data-cursor-element-id="cursor-el-371">子</button><button type="button" class="btn btn-sm btn-danger" data-act="del" data-cat="3" data-id="1780429827463_eusq9b" title="删除" data-cursor-element-id="cursor-el-372">×</button></div></td></tr><tr data-cat="3" data-nid="1780429827463_iunevv" class="row--out-window" data-cursor-element-id="cursor-el-373"><td style="padding:2px 0;" data-cursor-element-id="cursor-el-374"><div class="row-one" data-cursor-element-id="cursor-el-375"><input class="inp inp-sym" placeholder="标的" data-bind="1" data-cat="3" data-id="1780429827463_iunevv" data-field="symbol" value="" data-cursor-element-id="cursor-el-376"><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="3" data-id="1780429827463_iunevv" data-field="note" data-slot="0" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-377"><input class="inp inp-pos" data-bind="1" data-cat="3" data-id="1780429827463_iunevv" data-field="pos" data-slot="0" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-378"><span class="pct" data-cursor-element-id="cursor-el-379">%</span><input class="inp inp-amt" data-amt="1" data-slot="0" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-380"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="3" data-id="1780429827463_iunevv" data-slot="0" title="加仓" data-cursor-element-id="cursor-el-381">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="3" data-id="1780429827463_iunevv" data-slot="0" title="减仓" data-cursor-element-id="cursor-el-382">−</button><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="3" data-id="1780429827463_iunevv" data-field="note" data-slot="1" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-383"><input class="inp inp-pos" data-bind="1" data-cat="3" data-id="1780429827463_iunevv" data-field="pos" data-slot="1" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-384"><span class="pct" data-cursor-element-id="cursor-el-385">%</span><input class="inp inp-amt" data-amt="1" data-slot="1" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-386"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="3" data-id="1780429827463_iunevv" data-slot="1" title="加仓" data-cursor-element-id="cursor-el-387">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="3" data-id="1780429827463_iunevv" data-slot="1" title="减仓" data-cursor-element-id="cursor-el-388">−</button><input class="inp inp-note" placeholder="备注" list="noteHistList" data-bind="1" data-cat="3" data-id="1780429827463_iunevv" data-field="note" data-slot="2" value="" autocomplete="off" title="点击从可选列表选择" data-cursor-element-id="cursor-el-389"><input class="inp inp-pos" data-bind="1" data-cat="3" data-id="1780429827463_iunevv" data-field="pos" data-slot="2" value="" title="仓位%，可输入；选中后滚轮微调" data-cursor-element-id="cursor-el-390"><span class="pct" data-cursor-element-id="cursor-el-391">%</span><input class="inp inp-amt" data-amt="1" data-slot="2" value="—" readonly="" title="金额" tabindex="-1" data-cursor-element-id="cursor-el-392"><button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="3" data-id="1780429827463_iunevv" data-slot="2" title="加仓" data-cursor-element-id="cursor-el-393">+</button><button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="3" data-id="1780429827463_iunevv" data-slot="2" title="减仓" data-cursor-element-id="cursor-el-394">−</button><span class="sch-wrap" data-sch-wrap="1" data-kind="tree" data-cat="3" data-rid="1780429827463_iunevv" title="点选星期，起止时间精确到分" data-cursor-element-id="cursor-el-395"><div class="sch-dd" data-sch-dd="1" data-cursor-element-id="cursor-el-396"><button type="button" class="sch-dd-btn" data-sch-dd-toggle="1" aria-haspopup="dialog" aria-expanded="false" data-cursor-element-id="cursor-el-397">周一、周二、周三、周四、周五</button></div><input type="time" step="60" class="inp inp-time mono" data-sch-part="start" value="09:30" data-cursor-element-id="cursor-el-398"><span class="lbl" data-cursor-element-id="cursor-el-399">至</span><input type="time" step="60" class="inp inp-time mono" data-sch-part="end" value="15:00" data-cursor-element-id="cursor-el-400"></span><button type="button" class="btn btn-sm btn-primary" data-act="addChild" data-cat="3" data-id="1780429827463_iunevv" title="添加子标的" data-cursor-element-id="cursor-el-401">子</button><button type="button" class="btn btn-sm btn-danger" data-act="del" data-cat="3" data-id="1780429827463_iunevv" title="删除" data-cursor-element-id="cursor-el-402">×</button></div></td></tr></table></div>
+        <button type="button" class="btn btn-sm btn-add" data-add-l2="3" data-cursor-element-id="cursor-el-403">+ 添加标的</button>
     </div>
 
     <!-- 附加记录 -->
-    <div class="card">
-        <div class="cat-header">
-            <span class="dot dot-ex"></span>
-            <span class="cat-name">附加记录（不计入三大类）</span>
+    <div class="card" data-cursor-element-id="cursor-el-404">
+        <div class="cat-header" data-cursor-element-id="cursor-el-405">
+            <span class="dot dot-ex" data-cursor-element-id="cursor-el-406"></span>
+            <span class="cat-name" data-cursor-element-id="cursor-el-407">附加记录（不计入三大类）</span>
         </div>
-        <p class="hint" style="padding:0 0 6px;">只有名称、时段、金额；无仓位%，不计入三大类小计与占比图。</p>
-        <div id="mount-ex"></div>
-        <button type="button" class="btn btn-primary btn-sm btn-add" id="btnExAdd">+ 添加一行</button>
+        <p class="hint" style="padding:0 0 6px;" data-cursor-element-id="cursor-el-408">只有名称、时段、金额；无仓位%，不计入三大类小计与占比图。</p>
+        <div id="mount-ex" data-cursor-element-id="cursor-el-409"><table class="data" data-cursor-element-id="cursor-el-410"></table></div>
+        <button type="button" class="btn btn-primary btn-sm btn-add" id="btnExAdd" data-cursor-element-id="cursor-el-411">+ 添加一行</button>
     </div>
 
     <!-- 数据 -->
     <div class="card data-section">
         <div class="data-block summary-card" id="posSummaryCard">
             <div class="card-title"><span class="dot" style="background:var(--gold);"></span>仓位合计</div>
-            <div class="summary-grid" id="posSummaryGrid"></div>
+            <div class="summary-grid" id="posSummaryLayout">
+                <div class="summary-item" id="posSum-1"></div>
+                <div class="summary-item" id="posSum-2"></div>
+                <div class="summary-item" id="posSum-3"></div>
+                <div class="summary-item" id="posSum-total"></div>
+                <div class="data-block" id="settingsBlock">
+                    <div class="toolbar">
+                        <div class="field">
+                            <label for="gTotalMain">总可用金额 (￥)</label>
+                            <input class="inp" id="gTotalMain" type="number" step="0.01" inputmode="decimal" style="width:100%;">
+                        </div>
+                        <div class="field">
+                            <label for="gStep">仓位步长 (≥0.01)</label>
+                            <input class="inp" id="gStep" type="number" step="0.01" min="0.01" inputmode="decimal" style="width:100%;">
+                        </div>
+                    </div>
+                </div>
+                <div class="data-block" id="noteBlock">
+                    <div class="io-row" style="margin-top:0;align-items:center;">
+                        <input class="inp" id="noteOptInput" type="text" placeholder="输入可选备注" style="flex:1;min-width:120px;">
+                        <button type="button" class="btn btn-sm btn-primary" id="btnNoteOptAdd">添加</button>
+                    </div>
+                    <div class="note-opt-list" id="noteOptList"></div>
+                </div>
+            </div>
         </div>
         <div class="data-block grand-bar">
             <strong style="font-size:12px;">持仓汇总（三大类合计，不含附加）</strong>
             <div id="grandInner" class="line">仓位总计：<strong class="hl-num">0</strong> %　持仓金额总计：<strong class="hl-num">0</strong> ￥</div>
         </div>
         <div class="data-block">
-            <div class="card-title">全局设置</div>
-            <div class="toolbar">
-                <div class="field">
-                    <label for="gTotalMain">总可用金额 (￥)</label>
-                    <input class="inp" id="gTotalMain" type="number" step="0.01" inputmode="decimal" style="width:100%;">
-                </div>
-                <div class="field">
-                    <label>持仓金额总计</label>
-                    <div id="roAmtTotal" class="readonly-box mono" style="width:100%;">0 ￥</div>
-                </div>
-                <div class="field">
-                    <label>仓位总计</label>
-                    <div id="roPosTotal" class="readonly-box mono" style="width:100%;">0 %</div>
-                </div>
-                <div class="field">
-                    <label>剩余可用</label>
-                    <div id="roRestAvail" class="readonly-box mono" style="width:100%;">100000 ￥</div>
-                </div>
-                <div class="field">
-                    <label for="gStep">仓位步长 (≥0.01)</label>
-                    <input class="inp" id="gStep" type="number" step="0.01" min="0.01" inputmode="decimal" style="width:100%;">
-                </div>
-            </div>
-            <p class="hint">剩余可用 = 总可用金额 − 持仓金额总计（&lt;0 表示超配）</p>
-        </div>
-        <div class="data-block">
-            <div class="card-title">备注可选文本</div>
-            <div class="io-row" style="margin-top:0;align-items:center;">
-                <input class="inp" id="noteOptInput" type="text" placeholder="输入可选备注" style="flex:1;min-width:120px;">
-                <button type="button" class="btn btn-sm btn-primary" id="btnNoteOptAdd">添加</button>
-            </div>
-            <div class="note-opt-list" id="noteOptList"></div>
-            <p class="hint">最多 20 条；超出时自动删除最早添加的条目。备注框点击可从此列表选择。</p>
-        </div>
-        <div class="data-block">
-            <div class="card-title">仓位占比图</div>
-            <div class="pie-wrap">
-                <svg id="pieSvg" width="160" height="160" viewBox="-1 -1 2 2" aria-label="仓位占比饼图"></svg>
-                <div class="pie-legend" id="pieLegend"></div>
+            <div class="card-title" data-cursor-element-id="cursor-el-478">仓位占比图</div>
+            <div class="pie-wrap" data-cursor-element-id="cursor-el-479">
+                <svg id="pieSvg" width="160" height="160" viewBox="-1 -1 2 2" aria-label="仓位占比饼图" data-cursor-element-id="cursor-el-480"><path d="M 0 0 L 6.123233995736766e-17 -1 A 1 1 0 1 1 -1.8369701987210297e-16 -1 Z" fill="#1e2d4a" stroke="#0b1120" stroke-width="0.02" data-cursor-element-id="cursor-el-481"></path></svg>
+                <div class="pie-legend" id="pieLegend" data-cursor-element-id="cursor-el-482"><div data-cursor-element-id="cursor-el-483"><span style="color:#3b82f6" data-cursor-element-id="cursor-el-484">■</span> 短线：<strong class="hl-num" data-cursor-element-id="cursor-el-485">0</strong> %</div><div data-cursor-element-id="cursor-el-486"><span style="color:#22c55e" data-cursor-element-id="cursor-el-487">■</span> 中线：<strong class="hl-num" data-cursor-element-id="cursor-el-488">0</strong> %</div><div data-cursor-element-id="cursor-el-489"><span style="color:#a855f7" data-cursor-element-id="cursor-el-490">■</span> 长线：<strong class="hl-num" data-cursor-element-id="cursor-el-491">0</strong> %</div><div data-cursor-element-id="cursor-el-492"><span style="color:#1e2d4a" data-cursor-element-id="cursor-el-493">■</span> 空闲：<strong class="hl-num" data-cursor-element-id="cursor-el-494">100</strong> %</div><div style="margin-top:4px;font-size:10px;" data-cursor-element-id="cursor-el-495">若合计&gt;100%饼图会压缩显示；数字为真实值。</div></div>
             </div>
         </div>
     </div>
 
     <!-- 导入导出 -->
-    <div class="card" id="ioPanel">
-        <div class="card-title">导入导出</div>
-        <div class="io-row">
-            <button type="button" class="btn btn-sm" id="btnExport" title="导出">导出</button>
-            <button type="button" class="btn btn-sm" id="btnImport" title="从文件导入">从文件导入</button>
-            <button type="button" class="btn btn-sm btn-primary" id="btnImportText" title="从文本框导入">从文本框导入</button>
-            <input type="file" id="fileImp" class="visually-hidden" accept=".json,application/json,text/plain">
+    <div class="card" id="ioPanel" data-cursor-element-id="cursor-el-496">
+        <div class="card-title" data-cursor-element-id="cursor-el-497">导入导出</div>
+        <div class="io-row" data-cursor-element-id="cursor-el-498">
+            <button type="button" class="btn btn-sm" id="btnExport" title="导出" data-cursor-element-id="cursor-el-499">导出</button>
+            <button type="button" class="btn btn-sm" id="btnImport" title="从文件导入" data-cursor-element-id="cursor-el-500">从文件导入</button>
+            <button type="button" class="btn btn-sm btn-primary" id="btnImportText" title="从文本框导入" data-cursor-element-id="cursor-el-501">从文本框导入</button>
+            <input type="file" id="fileImp" class="visually-hidden" accept=".json,application/json,text/plain" data-cursor-element-id="cursor-el-502">
         </div>
-        <textarea id="ioJsonTa" class="io-ta" spellcheck="false" autocomplete="off" placeholder="粘贴 JSON 文本后点击「从文本框导入」，或点击「导出」将当前数据写入此处"></textarea>
-        <p class="hint">导入会覆盖全部数据，请先导出备份。选中仓位输入框时可用鼠标滚轮微调仓位。</p>
+        <textarea id="ioJsonTa" class="io-ta" spellcheck="false" autocomplete="off" placeholder="粘贴 JSON 文本后点击「从文本框导入」，或点击「导出」将当前数据写入此处" data-cursor-element-id="cursor-el-503"></textarea>
+        <p class="hint" data-cursor-element-id="cursor-el-504">导入会覆盖全部数据，请先导出备份。选中仓位输入框时可用鼠标滚轮微调仓位。</p>
     </div>
 
-    <div class="bottom-safe"></div>
+    <div class="bottom-safe" data-cursor-element-id="cursor-el-505"></div>
 </div>
 
 <!-- 星期选择浮层 -->
-<div id="schDayPop" class="sch-day-pop" aria-hidden="true">
-    <div class="sch-day-pop-inner">
-        <button type="button" class="sch-day-pop-btn" data-pop-day="1">周一</button>
-        <button type="button" class="sch-day-pop-btn" data-pop-day="2">周二</button>
-        <button type="button" class="sch-day-pop-btn" data-pop-day="3">周三</button>
-        <button type="button" class="sch-day-pop-btn" data-pop-day="4">周四</button>
-        <button type="button" class="sch-day-pop-btn" data-pop-day="5">周五</button>
-        <button type="button" class="sch-day-pop-btn" data-pop-day="6">周六</button>
-        <button type="button" class="sch-day-pop-btn" data-pop-day="7">周日</button>
+<div id="schDayPop" class="sch-day-pop" aria-hidden="true" data-cursor-element-id="cursor-el-506">
+    <div class="sch-day-pop-inner" data-cursor-element-id="cursor-el-507">
+        <button type="button" class="sch-day-pop-btn" data-pop-day="1" data-cursor-element-id="cursor-el-508">周一</button>
+        <button type="button" class="sch-day-pop-btn" data-pop-day="2" data-cursor-element-id="cursor-el-509">周二</button>
+        <button type="button" class="sch-day-pop-btn" data-pop-day="3" data-cursor-element-id="cursor-el-510">周三</button>
+        <button type="button" class="sch-day-pop-btn" data-pop-day="4" data-cursor-element-id="cursor-el-511">周四</button>
+        <button type="button" class="sch-day-pop-btn" data-pop-day="5" data-cursor-element-id="cursor-el-512">周五</button>
+        <button type="button" class="sch-day-pop-btn" data-pop-day="6" data-cursor-element-id="cursor-el-513">周六</button>
+        <button type="button" class="sch-day-pop-btn" data-pop-day="7" data-cursor-element-id="cursor-el-514">周日</button>
     </div>
 </div>
-<datalist id="noteHistList"></datalist>
-<div id="noteHistPop" class="note-hist-pop" aria-hidden="true">
-    <div class="note-hist-pop-inner"></div>
+<datalist id="noteHistList" data-cursor-element-id="cursor-el-515"></datalist>
+<div id="noteHistPop" class="note-hist-pop" aria-hidden="true" data-cursor-element-id="cursor-el-516">
+    <div class="note-hist-pop-inner" data-cursor-element-id="cursor-el-517"></div>
 </div>
 
-<script>
+<script data-cursor-element-id="cursor-el-518">
 // ========================================================================
 //  仓位管理器 — 核心逻辑
 // ========================================================================
@@ -1000,11 +1012,16 @@ function refreshNoteHistList() {
 
 function renderNoteOptList() {
     const el = document.getElementById("noteOptList");
+    const emptyEl = document.getElementById("noteOptEmpty");
     if (!el) return;
     const items = state.noteOptions || [];
-    el.innerHTML = items.length
-        ? items.map(v => '<span class="note-opt-tag">'+esc(v)+'</span>').join("")
-        : '<span class="hint" style="margin:0;">暂无，请在上方输入并添加</span>';
+    if (items.length) {
+        el.innerHTML = items.map(v => '<span class="note-opt-tag">'+esc(v)+'</span>').join("");
+        if (emptyEl) emptyEl.style.display = "none";
+    } else {
+        el.innerHTML = "";
+        if (emptyEl) emptyEl.style.display = "";
+    }
 }
 
 function addNoteOption(text) {
@@ -1109,7 +1126,7 @@ function updatePosRowDom(el, posStr) {
     }
 }
 function refreshPosSummariesOnly() {
-    renderSummaries(); renderReadonlyTotals(); renderPie(); renderPosSummary();
+    renderSummaries(); renderPosSummary(); renderReadonlyTotals(); renderPie();
 }
 
 function initPosWheelGlobal() {
@@ -1323,27 +1340,67 @@ function renderSummaries() {
     for(const c of ["1","2","3"]){
         const o=sumCategory(c);
         document.getElementById("sum-"+c).innerHTML=fmtSumHtml(o.sp,o.sa);
+        const lim=Number(state.limits[c])||0;
+        const pct=lim>0?Math.min(round2(o.sp/lim*100),100):0;
+        const barEl=document.querySelector("#catBar-"+c+" .si-bar-fill");
+        if(barEl) barEl.style.width=pct+"%";
     }
 }
 function renderReadonlyTotals() {
     const s1=sumCategory("1"),s2=sumCategory("2"),s3=sumCategory("3");
     const tp=round2(s1.sp+s2.sp+s3.sp), ta=round2(s1.sa+s2.sa+s3.sa);
     const g=Number(state.globalTotalForTree)||0, rest=round2(g-ta);
-    document.getElementById("roAmtTotal").textContent=String(round2(ta))+" ￥";
-    document.getElementById("roPosTotal").textContent=String(round2(tp))+" %";
-    document.getElementById("roRestAvail").textContent=String(rest)+" ￥";
+    const roPos=document.getElementById("roPosTotal");
+    const roRest=document.getElementById("roRestAvail");
+    if(roPos) roPos.textContent=String(round2(tp));
+    if(roRest) roRest.textContent=String(rest);
+    const roAmt=document.getElementById("roAmtTotal");
+    if(roAmt) roAmt.textContent=String(round2(ta));
     const el=document.getElementById("grandInner");
-    el.innerHTML='仓位总计：<strong class="hl-num">'+esc(String(round2(tp)))+'</strong> %　持仓金额总计：<strong class="hl-num">'+esc(String(round2(ta)))+'</strong> ￥';
+    if(el) el.innerHTML='仓位总计：<strong class="hl-num">'+esc(String(round2(tp)))+'</strong> %　持仓金额总计：<strong class="hl-num">'+esc(String(round2(ta)))+'</strong> ￥';
 }
 
-/* ---- 仓位合计面板（核心新增功能）---- */
+/* ---- 多段彩条 ---- */
+const CAT_BAR_COLORS = {"1":"#3b82f6","2":"#22c55e","3":"#a855f7"};
+function buildMultiBar(segments) {
+    let html = '<div class="si-bar si-bar-multi">';
+    for (let i = 0; i < segments.length; i++) {
+        const s = segments[i];
+        if (s.pct <= 0) continue;
+        const style = s.bg ? 'background:' + s.bg + ';opacity:' + (s.opacity != null ? s.opacity : 1) + ';' : '';
+        html += '<div class="si-bar-seg' + (s.cls ? ' ' + s.cls : '') + '" style="width:' + s.pct + '%;' + style + '"></div>';
+    }
+    html += '</div>';
+    return html;
+}
+function buildCatSegBar(parts, lim, cat) {
+    if (!lim || lim <= 0) return '<div class="si-bar"></div>';
+    const base = CAT_BAR_COLORS[cat] || '#3b82f6';
+    const n = parts.length || 1;
+    const segments = parts.map(function(p, i) {
+        return { pct: round2(p / lim * 100), bg: base, opacity: 0.45 + 0.55 * (i + 1) / n };
+    });
+    if (!segments.length) segments.push({ pct: 0, bg: base });
+    return buildMultiBar(segments);
+}
+function buildTotalSegBar(s1, s2, s3) {
+    const sum3 = round2(s1 + s2 + s3);
+    const scale = sum3 > 100 ? 100 / sum3 : 1;
+    const d1 = round2(s1 * scale), d2 = round2(s2 * scale), d3 = round2(s3 * scale);
+    const idle = Math.max(0, round2(100 - (d1 + d2 + d3)));
+    return buildMultiBar([
+        { pct: d1, cls: 'bar-short' },
+        { pct: d2, cls: 'bar-mid' },
+        { pct: d3, cls: 'bar-long' },
+        { pct: idle, cls: 'bar-idle' }
+    ]);
+}
+
+/* ---- 仓位合计面板 ---- */
 function renderPosSummary() {
     const catNames = {"1":"短线","2":"中线","3":"长线"};
     const catColors = {"1":"short","2":"mid","3":"long"};
-    const catBars  = {"1":"bar-short","2":"bar-mid","3":"bar-long"};
-
-    let html = "";
-    let totalPos = 0;
+    let totalPos = 0, totalAmt = 0;
     const formulas = {};
 
     for (const c of ["1","2","3"]) {
@@ -1351,35 +1408,32 @@ function renderPosSummary() {
         const sum = sumCategory(c);
         const lim = Number(state.limits[c]) || 0;
         totalPos += sum.sp;
+        totalAmt = round2(totalAmt + sum.sa);
         formulas[c] = { parts, sum: round2(sum.sp), lim, amt: round2(sum.sa) };
     }
     totalPos = round2(totalPos);
+    totalAmt = round2(totalAmt);
 
     for (const c of ["1","2","3"]) {
         const f = formulas[c];
-        const pct = f.lim > 0 ? Math.min(round2(f.sum / f.lim * 100), 100) : 0;
         const formulaStr = f.parts.length
             ? f.parts.join(" + ") + " = <strong>" + f.sum + "</strong>"
             : "—";
-        html += '<div class="summary-item">'
-            + '<div class="si-label">' + catNames[c] + ' 仓位明细</div>'
+        document.getElementById("posSum-" + c).innerHTML =
+            '<div class="si-label">' + catNames[c] + ' 仓位明细</div>'
             + '<div class="si-formula">' + formulaStr + '</div>'
             + '<div class="si-value ' + catColors[c] + '-c">' + f.sum + ' <span class="si-limit">/ ' + f.lim + ' %</span></div>'
-            + '<div class="si-bar"><div class="si-bar-fill ' + catBars[c] + '" style="width:' + pct + '%;"></div></div>'
-            + '</div>';
+            + '<div class="si-amt">金额：<strong>' + f.amt + '</strong> ￥</div>'
+            + buildCatSegBar(f.parts, f.lim, c);
     }
 
-    /* 总计行 */
-    const totalFormula = ["1","2","3"].map(c => formulas[c].sum || 0).filter(v => v > 0).join(" + ") + " = <strong>" + totalPos + "</strong>";
-    const totalPct = Math.min(totalPos, 100);
-    html += '<div class="summary-item wide">'
-        + '<div class="si-label">仓位合计</div>'
+    const totalFormula = ["1","2","3"].map(function(c) { return formulas[c].sum || 0; }).filter(function(v) { return v > 0; }).join(" + ") + " = <strong>" + totalPos + "</strong>";
+    document.getElementById("posSum-total").innerHTML =
+        '<div class="si-label">仓位合计</div>'
         + '<div class="si-formula">' + totalFormula + '</div>'
-        + '<div class="si-value total-c">' + totalPos + ' <span class="si-limit">%（合计）</span></div>'
-        + '<div class="si-bar"><div class="si-bar-fill bar-total" style="width:' + totalPct + '%;"></div></div>'
-        + '</div>';
-
-    document.getElementById("posSummaryGrid").innerHTML = html;
+        + '<div class="si-value total-c"><span id="roPosTotal">' + totalPos + '</span> <span class="si-limit">/ 100 %</span></div>'
+        + '<div class="si-amt">金额：<strong id="roAmtTotal">' + totalAmt + '</strong> ￥</div>'
+        + buildTotalSegBar(formulas["1"].sum, formulas["2"].sum, formulas["3"].sum);
 }
 
 /* ---- 饼图 ---- */
@@ -1418,7 +1472,7 @@ function renderAll() {
     refreshNoteHistList();
     renderNoteOptList();
     renderTreeCat("1"); renderTreeCat("2"); renderTreeCat("3");
-    renderExcluded(); renderSummaries(); renderReadonlyTotals(); renderPie(); renderPosSummary();
+    renderExcluded(); renderSummaries(); renderPosSummary(); renderReadonlyTotals(); renderPie();
 }
 
 /* ---- 导入导出 ---- */
@@ -1524,5 +1578,4 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
-
-<div id="html-editor-renderer-root" style="position: fixed; top: 0px; left: 0px;"></div></body></html>
+</body></html>
