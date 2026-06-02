@@ -1,10 +1,14 @@
 // 仓位管理器 — 云端同步服务器
 // 提供静态资源托管 + Supabase 云端数据库 API
+// 共享数据模式：所有设备读写同一条记录（data_key='shared'），实现跨设备同步
 
 const express = require('express');
 const path = require('path');
 const { execSync } = require('child_process');
 const { createClient } = require('@supabase/supabase-js');
+
+// 共享数据 key — 所有设备共用此 key 读写同一份数据
+const SHARED_DATA_KEY = 'shared';
 
 // 加载环境变量（从 coze_workload_identity 获取 Supabase 凭证）
 function loadEnv() {
@@ -105,37 +109,62 @@ function getClient() {
 app.get('/api/version', (req, res) => {
   res.json({
     success: true,
-    version: '2.0.0',
+    version: '3.0.0',
     cloud_sync: true,
+    sync_mode: 'shared',
     timestamp: Date.now(),
   });
 });
 
-// 上传/更新仓位数据（upsert）
+// 获取共享仓位数据（所有设备读同一条记录）
+app.get('/api/portfolio', async (req, res) => {
+  try {
+    const client = getClient();
+
+    const { data, error } = await client
+      .from('portfolio_snapshots')
+      .select('data, updated_at')
+      .eq('data_key', SHARED_DATA_KEY)
+      .maybeSingle();
+
+    if (error) {
+      console.error('[API] 查询失败:', error.message);
+      return res.status(500).json({ success: false, error: '查询失败: ' + error.message });
+    }
+
+    if (!data) {
+      return res.json({ success: true, data: null, updated_at: null });
+    }
+
+    res.json({ success: true, data: data.data, updated_at: data.updated_at });
+  } catch (e) {
+    console.error('[API] GET /api/portfolio 异常:', e.message);
+    res.status(500).json({ success: false, error: '服务器错误: ' + e.message });
+  }
+});
+
+// 上传/更新共享仓位数据（upsert，所有设备写同一条记录）
 app.post('/api/portfolio', async (req, res) => {
   try {
-    const { device_id, data } = req.body;
-    if (!device_id) {
-      return res.status(400).json({ success: false, error: '缺少 device_id' });
-    }
+    const { data } = req.body;
     if (!data) {
       return res.status(400).json({ success: false, error: '缺少 data' });
     }
 
     const client = getClient();
 
-    // 使用 upsert：如果 device_id 已存在则更新，否则插入
+    // upsert: data_key='shared' 已存在则更新，否则插入
     const { data: result, error } = await client
       .from('portfolio_snapshots')
       .upsert(
         {
-          device_id: String(device_id),
+          data_key: SHARED_DATA_KEY,
           data: data,
           updated_at: new Date().toISOString(),
         },
-        { onConflict: 'device_id' }
+        { onConflict: 'data_key' }
       )
-      .select('id, device_id, updated_at')
+      .select('id, data_key, updated_at')
       .maybeSingle();
 
     if (error) {
@@ -150,75 +179,36 @@ app.post('/api/portfolio', async (req, res) => {
   }
 });
 
-// 获取仓位数据（按 device_id）
-app.get('/api/portfolio/:device_id', async (req, res) => {
+// 获取云端数据的更新时间（用于冲突检测，轻量查询）
+app.get('/api/portfolio/meta', async (req, res) => {
   try {
-    const deviceId = req.params.device_id;
-    if (!deviceId) {
-      return res.status(400).json({ success: false, error: '缺少 device_id' });
-    }
-
     const client = getClient();
 
     const { data, error } = await client
       .from('portfolio_snapshots')
-      .select('data, updated_at')
-      .eq('device_id', deviceId)
+      .select('updated_at')
+      .eq('data_key', SHARED_DATA_KEY)
       .maybeSingle();
 
     if (error) {
-      console.error('[API] 查询失败:', error.message);
-      return res.status(500).json({ success: false, error: '查询失败: ' + error.message });
+      return res.status(500).json({ success: false, error: '查询失败' });
     }
 
-    if (!data) {
-      return res.json({ success: true, data: null });
-    }
-
-    res.json({ success: true, data: data.data, updated_at: data.updated_at });
+    res.json({ success: true, updated_at: data ? data.updated_at : null });
   } catch (e) {
-    console.error('[API] GET /api/portfolio 异常:', e.message);
     res.status(500).json({ success: false, error: '服务器错误: ' + e.message });
   }
 });
 
-// 获取所有设备列表（用于多设备同步查看）
-app.get('/api/devices', async (req, res) => {
+// 删除共享数据
+app.delete('/api/portfolio', async (req, res) => {
   try {
-    const client = getClient();
-
-    const { data, error } = await client
-      .from('portfolio_snapshots')
-      .select('device_id, updated_at, created_at')
-      .order('updated_at', { ascending: false })
-      .limit(50);
-
-    if (error) {
-      console.error('[API] 设备列表查询失败:', error.message);
-      return res.status(500).json({ success: false, error: '查询失败: ' + error.message });
-    }
-
-    res.json({ success: true, devices: data || [] });
-  } catch (e) {
-    console.error('[API] GET /api/devices 异常:', e.message);
-    res.status(500).json({ success: false, error: '服务器错误: ' + e.message });
-  }
-});
-
-// 删除某设备数据
-app.delete('/api/portfolio/:device_id', async (req, res) => {
-  try {
-    const deviceId = req.params.device_id;
-    if (!deviceId) {
-      return res.status(400).json({ success: false, error: '缺少 device_id' });
-    }
-
     const client = getClient();
 
     const { error } = await client
       .from('portfolio_snapshots')
       .delete()
-      .eq('device_id', deviceId);
+      .eq('data_key', SHARED_DATA_KEY);
 
     if (error) {
       console.error('[API] 删除失败:', error.message);
@@ -232,6 +222,55 @@ app.delete('/api/portfolio/:device_id', async (req, res) => {
   }
 });
 
+// 兼容旧版前端路由（带 device_id 的请求重定向到共享接口）
+app.get('/api/portfolio/:device_id', async (req, res) => {
+  // 重定向到共享数据接口
+  try {
+    const client = getClient();
+    const { data, error } = await client
+      .from('portfolio_snapshots')
+      .select('data, updated_at')
+      .eq('data_key', SHARED_DATA_KEY)
+      .maybeSingle();
+
+    if (error) {
+      return res.status(500).json({ success: false, error: '查询失败' });
+    }
+
+    res.json({ success: true, data: data ? data.data : null, updated_at: data ? data.updated_at : null });
+  } catch (e) {
+    res.status(500).json({ success: false, error: '服务器错误: ' + e.message });
+  }
+});
+
+app.post('/api/portfolio/:device_id', async (req, res) => {
+  // 重定向到共享数据接口
+  try {
+    const { data } = req.body;
+    if (!data) {
+      return res.status(400).json({ success: false, error: '缺少 data' });
+    }
+
+    const client = getClient();
+    const { data: result, error } = await client
+      .from('portfolio_snapshots')
+      .upsert(
+        { data_key: SHARED_DATA_KEY, data, updated_at: new Date().toISOString() },
+        { onConflict: 'data_key' }
+      )
+      .select('id, data_key, updated_at')
+      .maybeSingle();
+
+    if (error) {
+      return res.status(500).json({ success: false, error: '保存失败' });
+    }
+
+    res.json({ success: true, data: result });
+  } catch (e) {
+    res.status(500).json({ success: false, error: '服务器错误: ' + e.message });
+  }
+});
+
 // SPA 兜底：所有未匹配的路由返回 index.html
 app.get('/{*splat}', (req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
@@ -240,5 +279,5 @@ app.get('/{*splat}', (req, res) => {
 app.listen(PORT, '0.0.0.0', () => {
   const supabaseReady = !!(process.env.COZE_SUPABASE_URL && process.env.COZE_SUPABASE_ANON_KEY);
   console.log(`[仓位管理器] 服务器已启动: http://0.0.0.0:${PORT}`);
-  console.log(`[仓位管理器] 云端同步: ${supabaseReady ? '已启用 (Supabase)' : '未启用 (环境变量缺失)'}`);
+  console.log(`[仓位管理器] 云端同步: ${supabaseReady ? '已启用 (Supabase · 共享模式)' : '未启用 (环境变量缺失)'}`);
 });

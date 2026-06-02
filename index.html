@@ -451,27 +451,16 @@
 //  仓位管理器 — 核心逻辑
 // ========================================================================
 const STORAGE_KEY = "trading_tracker_v5";
-const DEVICE_ID_KEY = "pos_mgr_device_id";
 const DEFAULT_WEEKS = [1,2,3,4,5];
 const DEFAULT_START = "09:30";
 const DEFAULT_END = "15:00";
 
 /* ---- 云端同步模块 ---- */
 const CloudSync = (() => {
-    let deviceId = '';
     let syncTimer = null;
     let isOnline = false;
     let lastSyncTime = null;
-
-    // 获取或创建设备唯一ID
-    function getDeviceId() {
-        let id = localStorage.getItem(DEVICE_ID_KEY);
-        if (!id) {
-            id = 'dev_' + Date.now() + '_' + Math.random().toString(36).slice(2, 10);
-            localStorage.setItem(DEVICE_ID_KEY, id);
-        }
-        return id;
-    }
+    let cloudUpdatedAt = null;
 
     // 更新同步状态栏UI
     function updateUI(status, text) {
@@ -508,20 +497,23 @@ const CloudSync = (() => {
         }
     }
 
-    // 上传数据到云端
+    // 上传数据到云端（共享数据，所有设备看到同一条记录）
     async function upload(data) {
         try {
             updateUI('syncing', '正在同步...');
             const res = await fetch('/api/portfolio', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ device_id: deviceId, data: data })
+                body: JSON.stringify({ data: data })
             });
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const result = await res.json();
             if (!result.success) throw new Error(result.error || '保存失败');
             isOnline = true;
             lastSyncTime = Date.now();
+            if (result.data && result.data.updated_at) {
+                cloudUpdatedAt = result.data.updated_at;
+            }
             updateUI('ok', '云端已同步 ' + new Date().toLocaleTimeString());
         } catch (e) {
             isOnline = false;
@@ -530,16 +522,19 @@ const CloudSync = (() => {
         }
     }
 
-    // 从云端下载数据
+    // 从云端下载数据（共享数据，所有设备读到同一份）
     async function download() {
         try {
             updateUI('syncing', '正在加载云端数据...');
-            const res = await fetch('/api/portfolio/' + encodeURIComponent(deviceId));
+            const res = await fetch('/api/portfolio');
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const result = await res.json();
             if (!result.success) throw new Error(result.error || '加载失败');
             isOnline = true;
             lastSyncTime = Date.now();
+            if (result.updated_at) {
+                cloudUpdatedAt = result.updated_at;
+            }
             if (result.data) {
                 updateUI('ok', '已加载云端数据 ' + new Date().toLocaleTimeString());
                 return result.data;
@@ -561,9 +556,8 @@ const CloudSync = (() => {
         syncTimer = setTimeout(() => upload(data), 2000);
     }
 
-    // 初始化：加载设备ID，尝试从云端拉取数据
+    // 初始化：尝试从云端拉取共享数据
     async function init() {
-        deviceId = getDeviceId();
         const cloudData = await download();
         return cloudData;
     }
@@ -586,7 +580,27 @@ const CloudSync = (() => {
         }
     }
 
-    return { init, debouncedUpload, forceSync, updateUI, bindSyncButton, get isOnline() { return isOnline; } };
+    // 从云端拉取最新数据并应用（用于页面获得焦点时自动同步）
+    async function pullAndApply() {
+        try {
+            const cloudData = await download();
+            if (cloudData && typeof cloudData === 'object') {
+                const parsed = parseStateV5(cloudData);
+                if (parsed) {
+                    state = parsed;
+                    saveState(state);
+                    if (typeof render === 'function') render();
+                    return true;
+                }
+            }
+            return false;
+        } catch (e) {
+            console.warn('[CloudSync] 拉取失败:', e.message);
+            return false;
+        }
+    }
+
+    return { init, debouncedUpload, forceSync, pullAndApply, updateUI, bindSyncButton, get isOnline() { return isOnline; }, get cloudUpdatedAt() { return cloudUpdatedAt; } };
 })();
 
 
@@ -754,6 +768,12 @@ state = loadState();
     } catch (e) {
         console.warn('[init] 云端同步初始化失败，使用本地数据:', e.message);
     }
+    // 页面获得焦点时自动从云端拉取最新数据（多设备同步关键）
+    document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState === 'visible') {
+            CloudSync.pullAndApply();
+        }
+    });
 })();
 if (!Array.isArray(state.noteOptions)) state.noteOptions = [];
 for (const c of ["1","2","3"]) {

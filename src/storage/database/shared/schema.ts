@@ -8,18 +8,18 @@ export const healthCheck = pgTable("health_check", {
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow(),
 });
 
-// 仓位管理器云端快照表 — 每设备一条记录，upsert 同步
+// 仓位管理器云端快照表 — 共享数据模式，所有设备读写同一条记录
 export const portfolioSnapshots = pgTable(
   "portfolio_snapshots",
   {
     id: serial().primaryKey(),
-    device_id: varchar("device_id", { length: 64 }).notNull().unique(),
+    data_key: varchar("data_key", { length: 64 }).notNull().unique().default("shared"),
     data: jsonb("data").notNull(),
     created_at: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
     updated_at: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
-    index("portfolio_snapshots_device_id_idx").on(table.device_id),
+    index("portfolio_snapshots_data_key_idx").on(table.data_key),
     index("portfolio_snapshots_updated_at_idx").on(table.updated_at),
   ]
 );
