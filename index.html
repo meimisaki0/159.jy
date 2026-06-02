@@ -79,21 +79,60 @@
             grid-template-rows: repeat(2, 1fr);
             gap: 8px;
         }
-        #posSummaryLayout { height: 239px; }
-        #posSummaryCard { height: 277px; }
+        #posSummaryLayout { height: 244px; }
+        #posSummaryCard { height: 317px; }
         .summary-item {
             background: var(--card2);
             border: 1px solid var(--bd);
             border-radius: var(--radius-sm);
             padding: 8px 10px;
+            overflow: hidden;
         }
-        #posSum-1, #posSum-2, #posSum-3, #posSum-total { height: 115px; }
-        #settingsBlock, #noteBlock { height: 115px; overflow: hidden; }
-        .si-label { font-size: 11px; color: var(--muted); margin-bottom: 2px; }
-        .si-formula { font-size: 11px; color: var(--muted); word-break: break-all; margin-bottom: 2px; }
-        .si-value { font-size: 18px; font-weight: 800; font-family: "SF Mono", ui-monospace, monospace; }
+        #posSum-1, #posSum-2, #posSum-3, #posSum-total { height: 133px; }
+        #settingsBlock, #noteBlock { height: 133px; overflow: hidden; }
+        .si-main { display: flex; flex-direction: column; height: 100%; }
+        .si-body { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 1px; }
+        .si-head { flex-shrink: 1; min-height: 0; overflow: hidden; }
+        .si-stats {
+            display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+            flex-shrink: 0; margin: 1px 0 2px;
+            height: 22px; width: 220px; max-width: 100%;
+        }
+        .si-stats .si-value { flex-shrink: 0; font-size: 18px; }
+        .si-stats .si-amt { flex-shrink: 0; margin: 0; text-align: right; white-space: nowrap; }
+        .si-viz-row { display: flex; gap: 4px; flex: 1; min-height: 0; width: 100%; align-items: stretch; }
+        .si-bar-col {
+            flex: 1 1 auto; min-width: 0;
+            display: flex; align-items: center; justify-content: flex-end;
+        }
+        .summary-item .pie-wrap {
+            flex: 0 0 191px; width: 191px; max-width: 191px; min-width: 0;
+            display: flex; flex-direction: row; flex-wrap: nowrap;
+            align-items: center; justify-content: flex-start;
+            gap: 3px; margin: 0; height: 100%; text-align: left;
+        }
+        .si-bar-col .si-bar { width: 100%; height: 10px; margin: 0; }
+        .summary-item .pie-wrap svg {
+            width: auto; height: 100%; max-height: 82px; max-width: 82px;
+            min-height: 60px; aspect-ratio: 1; flex-shrink: 0;
+        }
+        .summary-item .pie-legend {
+            font-size: 8px; color: var(--muted); line-height: 1.2;
+            min-width: 0; flex: 1; width: auto;
+            display: grid; grid-template-columns: 1fr 1fr; gap: 0 4px;
+            overflow: hidden; align-self: center; text-align: left;
+        }
+        .summary-item .pie-legend > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 102px; }
+        .summary-item .pie-legend .pie-note {
+            grid-column: 1 / -1;
+            font-size: 7px; margin-top: 1px; line-height: 1.15; opacity: .85;
+            white-space: normal;
+        }
+        .si-label { font-size: 11px; color: var(--muted); margin-bottom: 1px; line-height: 1.2; }
+        .si-formula { font-size: 10px; color: var(--muted); word-break: break-all; margin-bottom: 1px; line-height: 1.2; }
+        .si-value { font-size: 16px; font-weight: 800; font-family: "SF Mono", ui-monospace, monospace; line-height: 1.2; }
         .si-value .si-limit { font-size: 13px; font-weight: 400; color: var(--muted); }
-        .si-amt { font-size: 11px; color: var(--muted); margin-top: 2px; }
+        .si-amt { font-size: 11px; color: var(--muted); line-height: 1.2; }
         .si-amt strong { color: var(--gold2); font-weight: 700; }
         .si-value.short-c { color: var(--accent2); }
         .si-value.mid-c { color: var(--green); }
@@ -102,7 +141,7 @@
         .summary-item .field { margin: 4px 0; flex: none; min-width: 0; }
         .summary-item .field label { font-size: 10px; color: var(--muted); }
         .summary-item .readonly-box { height: 32px; font-size: 12px; flex-wrap: wrap; }
-        .si-bar { height: 4px; background: var(--bd); border-radius: 2px; margin-top: 4px; overflow: hidden; }
+        .si-bar { height: 3px; background: var(--bd); border-radius: 2px; margin-top: 2px; overflow: hidden; flex-shrink: 0; }
         .si-bar-multi { display: flex; }
         .si-bar-seg { height: 100%; flex-shrink: 0; transition: width .3s ease; min-width: 0; }
         .si-bar-fill { height: 100%; border-radius: 2px; transition: width .3s ease; }
@@ -302,7 +341,8 @@
             .app { padding: 0; }
             .card { padding: 8px 3px; }
             .summary-grid { gap: 6px; grid-template-columns: 1fr; grid-template-rows: auto; }
-            .si-value { font-size: 15px; }
+            .si-stats .si-value { font-size: 15px; }
+            .summary-item .pie-wrap svg { max-height: 64px; max-width: 64px; }
             .row-one { gap: 2px; }
             .inp-sym { width: 56px; max-width: 72px; }
             .inp-note { width: 44px; min-width: 36px; max-width: 60px; font-size: 11px; }
@@ -415,13 +455,6 @@
         <div class="data-block grand-bar">
             <strong style="font-size:12px;">持仓汇总（三大类合计，不含附加）</strong>
             <div id="grandInner" class="line">仓位总计：<strong class="hl-num">0</strong> %　持仓金额总计：<strong class="hl-num">0</strong> ￥</div>
-        </div>
-        <div class="data-block">
-            <div class="card-title" data-cursor-element-id="cursor-el-478">仓位占比图</div>
-            <div class="pie-wrap" data-cursor-element-id="cursor-el-479">
-                <svg id="pieSvg" width="160" height="160" viewBox="-1 -1 2 2" aria-label="仓位占比饼图" data-cursor-element-id="cursor-el-480"><path d="M 0 0 L 6.123233995736766e-17 -1 A 1 1 0 1 1 -1.8369701987210297e-16 -1 Z" fill="#1e2d4a" stroke="#0b1120" stroke-width="0.02" data-cursor-element-id="cursor-el-481"></path></svg>
-                <div class="pie-legend" id="pieLegend" data-cursor-element-id="cursor-el-482"><div data-cursor-element-id="cursor-el-483"><span style="color:#3b82f6" data-cursor-element-id="cursor-el-484">■</span> 短线：<strong class="hl-num" data-cursor-element-id="cursor-el-485">0</strong> %</div><div data-cursor-element-id="cursor-el-486"><span style="color:#22c55e" data-cursor-element-id="cursor-el-487">■</span> 中线：<strong class="hl-num" data-cursor-element-id="cursor-el-488">0</strong> %</div><div data-cursor-element-id="cursor-el-489"><span style="color:#a855f7" data-cursor-element-id="cursor-el-490">■</span> 长线：<strong class="hl-num" data-cursor-element-id="cursor-el-491">0</strong> %</div><div data-cursor-element-id="cursor-el-492"><span style="color:#1e2d4a" data-cursor-element-id="cursor-el-493">■</span> 空闲：<strong class="hl-num" data-cursor-element-id="cursor-el-494">100</strong> %</div><div style="margin-top:4px;font-size:10px;" data-cursor-element-id="cursor-el-495">若合计&gt;100%饼图会压缩显示；数字为真实值。</div></div>
-            </div>
         </div>
     </div>
 
@@ -825,19 +858,48 @@ function getSlot(node, idx) {
     return node.slots[idx];
 }
 
-function walkAllPositions(cat, fn) {
+function walkParentPositions(cat, fn) {
     for (const n of state.tree[cat]) {
         for (let i = 0; i < 3; i++) fn(getSlot(n, i));
-        for (const ch of (n.children || [])) {
-            for (let i = 0; i < 3; i++) fn(getSlot(ch, i));
-        }
     }
 }
 
-/* 仓位公式明细：收集所有非空仓位值 */
+function sumNodePos(node) {
+    let sp = 0;
+    for (let i = 0; i < 3; i++) {
+        const pos = getSlot(node, i).pos;
+        const p = toNum(pos);
+        if (Number.isFinite(p) && String(pos).trim() !== "") sp = round2(sp + p);
+    }
+    return sp;
+}
+
+function sumChildrenPos(node) {
+    let sp = 0;
+    for (const ch of (node.children || [])) sp = round2(sp + sumNodePos(ch));
+    return sp;
+}
+
+function parentChildOkAfterChange(cat, nodeId, slotIdx, newPosStr) {
+    const f = findInTree(cat, nodeId);
+    if (!f) return true;
+    const slot = getSlot(f.node, slotIdx);
+    const old = slot.pos;
+    slot.pos = newPosStr;
+    let ok = true;
+    if (f.parent) {
+        ok = sumChildrenPos(f.parent) <= sumNodePos(f.parent) + 1e-9;
+    } else if (f.node.children && f.node.children.length) {
+        ok = sumChildrenPos(f.node) <= sumNodePos(f.node) + 1e-9;
+    }
+    slot.pos = old;
+    return ok;
+}
+
+/* 仓位公式明细：仅收集标的（不含子类）非空仓位值 */
 function posFormulaParts(cat) {
     const parts = [];
-    walkAllPositions(cat, (item) => {
+    walkParentPositions(cat, (item) => {
         const p = toNum(item.pos);
         if (Number.isFinite(p) && String(item.pos).trim() !== "") parts.push(round2(p));
     });
@@ -846,7 +908,7 @@ function posFormulaParts(cat) {
 
 function sumCategory(cat) {
     let sp=0, sa=0;
-    walkAllPositions(cat, (item) => {
+    walkParentPositions(cat, (item) => {
         const p=toNum(item.pos);
         if (Number.isFinite(p)&&String(item.pos).trim()!=="") {
             sp=round2(sp+p);
@@ -867,7 +929,9 @@ function sumCatPosIfReplace(cat, nodeId, slotIdx, newPosStr) {
 function posChangeAllowed(cat, nodeId, slotIdx, newPosStr) {
     const lim=Number(state.limits[cat]), L=Number.isFinite(lim)?lim:100;
     const after=sumCatPosIfReplace(cat,nodeId,slotIdx,newPosStr);
-    return Number.isFinite(after)&&after<=L+1e-9;
+    const catOk=Number.isFinite(after)&&after<=L+1e-9;
+    const parentOk=parentChildOkAfterChange(cat,nodeId,slotIdx,newPosStr);
+    return catOk&&parentOk;
 }
 function bumpPosAt(cat, nodeId, slotIdx, deltaSign) {
     const f=findInTree(cat,nodeId); if(!f) return false;
@@ -1360,8 +1424,88 @@ function renderReadonlyTotals() {
     if(el) el.innerHTML='仓位总计：<strong class="hl-num">'+esc(String(round2(tp)))+'</strong> %　持仓金额总计：<strong class="hl-num">'+esc(String(round2(ta)))+'</strong> ￥';
 }
 
-/* ---- 多段彩条 ---- */
+/* ---- 多段彩条 / 饼图 ---- */
 const CAT_BAR_COLORS = {"1":"#3b82f6","2":"#22c55e","3":"#a855f7"};
+
+function catSymbolItems(cat) {
+    const items = [];
+    for (const n of state.tree[cat]) {
+        const sp = sumNodePos(n);
+        if (sp > 0) items.push({ label: (n.symbol || "").trim() || "未命名", value: sp });
+    }
+    return items;
+}
+
+const SYM_PIE_PAL = ["#3b82f6", "#f59e0b", "#22c55e", "#ef4444", "#a855f7", "#06b6d4", "#ec4899", "#eab308"];
+
+function buildSymbolBarHtml(segments) {
+    return buildMultiBar(segments.map(function(s) {
+        return { pct: s.pct, bg: s.color, opacity: 1 };
+    }));
+}
+
+function buildCatSymbolBar(cat) {
+    const lim = Number(state.limits[cat]) || 0;
+    const items = catSymbolItems(cat);
+    const segments = items.map(function(it, i) {
+        return {
+            pct: lim > 0 ? round2(it.value / lim * 100) : 0,
+            color: SYM_PIE_PAL[i % SYM_PIE_PAL.length],
+            label: it.label,
+            value: it.value
+        };
+    });
+    const used = items.reduce(function(s, it) { return round2(s + it.value); }, 0);
+    const idle = Math.max(0, round2(lim - used));
+    if (idle > 0) segments.push({ pct: lim > 0 ? round2(idle / lim * 100) : 0, color: "#1e2d4a", label: "空闲", value: idle });
+    if (!items.length && lim > 0) return [{ pct: 100, color: "#1e2d4a", label: "空闲", value: lim }];
+    if (!segments.length) return [{ pct: 0, color: CAT_BAR_COLORS[cat] || "#3b82f6", label: "", value: 0 }];
+    return segments;
+}
+
+function renderMiniPie(svgEl, legEl, slices, total, opts) {
+    if (!svgEl) return;
+    opts = opts || {};
+    const tot = total > 0 ? total : 100;
+    let ang = -Math.PI / 2;
+    const r = 1;
+    svgEl.innerHTML = "";
+    for (let k = 0; k < slices.length; k++) {
+        const frac = slices[k].pieVal / tot;
+        if (frac <= 0) continue;
+        const a0 = ang, a1 = ang + frac * 2 * Math.PI;
+        const x0 = r * Math.cos(a0), y0 = r * Math.sin(a0);
+        const x1 = r * Math.cos(a1), y1 = r * Math.sin(a1);
+        const large = frac > 0.5 ? 1 : 0;
+        const d = "M 0 0 L " + x0 + " " + y0 + " A " + r + " " + r + " 0 " + large + " 1 " + x1 + " " + y1 + " Z";
+        const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        p.setAttribute("d", d);
+        p.setAttribute("fill", slices[k].color);
+        p.setAttribute("stroke", "#0b1120");
+        p.setAttribute("stroke-width", "0.02");
+        svgEl.appendChild(p);
+        ang = a1;
+    }
+    if (!legEl) return;
+    let leg = "";
+    for (let t = 0; t < slices.length; t++) {
+        const s = slices[t];
+        if (!s.label && s.pieVal <= 0) continue;
+        leg += '<div><span style="color:' + s.color + '">■</span> ' + esc(s.label) + ' <strong class="hl-num">' + esc(String(round2(s.displayVal != null ? s.displayVal : s.pieVal))) + '</strong>%</div>';
+    }
+    if (opts.note) leg += '<div class="pie-note">' + esc(opts.note) + '</div>';
+    legEl.innerHTML = leg;
+}
+
+function buildSummaryVizHtml(barHtml, pieId, legId) {
+    return '<div class="si-viz-row">'
+        + '<div class="si-bar-col">' + barHtml + '</div>'
+        + '<div class="pie-wrap">'
+        + '<svg class="si-pie-svg" id="' + pieId + '" viewBox="-1 -1 2 2" aria-hidden="true"></svg>'
+        + '<div class="pie-legend" id="' + legId + '"></div>'
+        + '</div></div>';
+}
+
 function buildMultiBar(segments) {
     let html = '<div class="si-bar si-bar-multi">';
     for (let i = 0; i < segments.length; i++) {
@@ -1419,51 +1563,72 @@ function renderPosSummary() {
         const formulaStr = f.parts.length
             ? f.parts.join(" + ") + " = <strong>" + f.sum + "</strong>"
             : "—";
+        const barSegs = buildCatSymbolBar(c);
+        const pieId = "pieSvg-" + c;
+        const legId = "pieLegend-" + c;
         document.getElementById("posSum-" + c).innerHTML =
-            '<div class="si-label">' + catNames[c] + ' 仓位明细</div>'
+            '<div class="si-main"><div class="si-body">'
+            + '<div class="si-head">'
+            + '<div class="si-label">' + catNames[c] + ' 仓位明细</div>'
             + '<div class="si-formula">' + formulaStr + '</div>'
+            + '</div>'
+            + '<div class="si-stats">'
             + '<div class="si-value ' + catColors[c] + '-c">' + f.sum + ' <span class="si-limit">/ ' + f.lim + ' %</span></div>'
             + '<div class="si-amt">金额：<strong>' + f.amt + '</strong> ￥</div>'
-            + buildCatSegBar(f.parts, f.lim, c);
+            + '</div>'
+            + buildSummaryVizHtml(buildSymbolBarHtml(barSegs), pieId, legId)
+            + '</div></div>';
+        const lim = f.lim || 0;
+        const pieSlices = barSegs.filter(function(s) { return s.label; }).map(function(s) {
+            return { label: s.label, pieVal: s.value, displayVal: s.value, color: s.color };
+        });
+        renderMiniPie(document.getElementById(pieId), document.getElementById(legId), pieSlices, lim, {});
     }
 
     const totalFormula = ["1","2","3"].map(function(c) { return formulas[c].sum || 0; }).filter(function(v) { return v > 0; }).join(" + ") + " = <strong>" + totalPos + "</strong>";
+    const totalBar = buildTotalSegBar(formulas["1"].sum, formulas["2"].sum, formulas["3"].sum);
     document.getElementById("posSum-total").innerHTML =
-        '<div class="si-label">仓位合计</div>'
+        '<div class="si-main"><div class="si-body">'
+        + '<div class="si-head">'
+        + '<div class="si-label">仓位合计</div>'
         + '<div class="si-formula">' + totalFormula + '</div>'
+        + '</div>'
+        + '<div class="si-stats">'
         + '<div class="si-value total-c"><span id="roPosTotal">' + totalPos + '</span> <span class="si-limit">/ 100 %</span></div>'
         + '<div class="si-amt">金额：<strong id="roAmtTotal">' + totalAmt + '</strong> ￥</div>'
-        + buildTotalSegBar(formulas["1"].sum, formulas["2"].sum, formulas["3"].sum);
+        + '</div>'
+        + buildSummaryVizHtml(totalBar, "pieSvg-total", "pieLegend-total")
+        + '</div></div>';
+    renderTotalPie(formulas);
 }
 
-/* ---- 饼图 ---- */
+function renderTotalPie(formulas) {
+    const s1 = formulas["1"].sum, s2 = formulas["2"].sum, s3 = formulas["3"].sum;
+    const sum3 = round2(s1 + s2 + s3);
+    const scale = sum3 > 100 ? 100 / sum3 : 1;
+    const d1 = round2(s1 * scale), d2 = round2(s2 * scale), d3 = round2(s3 * scale);
+    const idle = Math.max(0, round2(100 - (d1 + d2 + d3)));
+    const colors = ["#3b82f6", "#22c55e", "#a855f7", "#1e2d4a"];
+    const rawVals = [s1, s2, s3, Math.max(0, round2(100 - sum3))];
+    const labels = ["短线", "中线", "长线", "空闲"];
+    const vals = [d1, d2, d3, idle];
+    const slices = [];
+    for (let i = 0; i < 4; i++) {
+        if (vals[i] <= 0 && i < 3 && rawVals[i] <= 0) continue;
+        slices.push({ label: labels[i], pieVal: vals[i], displayVal: rawVals[i], color: colors[i] });
+    }
+    renderMiniPie(
+        document.getElementById("pieSvg-total"),
+        document.getElementById("pieLegend-total"),
+        slices,
+        100,
+        { note: "" }
+    );
+}
+
+/* ---- 饼图（兼容） ---- */
 function renderPie() {
-    const s1=sumCategory("1").sp, s2=sumCategory("2").sp, s3=sumCategory("3").sp;
-    const sum3=round2(s1+s2+s3);
-    const scale=sum3>100?100/sum3:1;
-    const d1=round2(s1*scale), d2=round2(s2*scale), d3=round2(s3*scale);
-    const idle=Math.max(0,round2(100-(d1+d2+d3)));
-    const colors=["#3b82f6","#22c55e","#a855f7","#1e2d4a"];
-    const parts=[{label:"短线",v:Math.max(0,d1),c:colors[0]},{label:"中线",v:Math.max(0,d2),c:colors[1]},{label:"长线",v:Math.max(0,d3),c:colors[2]},{label:"空闲",v:idle,c:colors[3]}];
-    let ang=-Math.PI/2; const r=1, tot=100, svg=document.getElementById("pieSvg");
-    svg.innerHTML="";
-    for(let k=0;k<parts.length;k++){
-        const frac=parts[k].v/tot; if(frac<=0) continue;
-        const a0=ang, a1=ang+frac*2*Math.PI;
-        const x0=r*Math.cos(a0),y0=r*Math.sin(a0),x1=r*Math.cos(a1),y1=r*Math.sin(a1);
-        const large=frac>0.5?1:0;
-        const d="M 0 0 L "+x0+" "+y0+" A "+r+" "+r+" 0 "+large+" 1 "+x1+" "+y1+" Z";
-        const p=document.createElementNS("http://www.w3.org/2000/svg","path");
-        p.setAttribute("d",d); p.setAttribute("fill",parts[k].c);
-        p.setAttribute("stroke","#0b1120"); p.setAttribute("stroke-width","0.02");
-        svg.appendChild(p); ang=a1;
-    }
-    let leg=""; const rawVals=[s1,s2,s3,Math.max(0,round2(100-sum3))];
-    for(let t=0;t<parts.length;t++){
-        leg+='<div><span style="color:'+parts[t].c+'">■</span> '+esc(parts[t].label)+'：<strong class="hl-num">'+esc(String(round2(rawVals[t])))+'</strong> %</div>';
-    }
-    leg+='<div style="margin-top:4px;font-size:10px;">若合计&gt;100%饼图会压缩显示；数字为真实值。</div>';
-    document.getElementById("pieLegend").innerHTML=leg;
+    /* 合计饼图已在 renderPosSummary 中渲染 */
 }
 
 /* ---- 渲染全部 ---- */
