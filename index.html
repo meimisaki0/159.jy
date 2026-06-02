@@ -653,6 +653,18 @@ const CloudSync = (() => {
 function makeId() { return Date.now() + "_" + Math.random().toString(36).slice(2,8); }
 function round2(n) { return Math.round((Number(n) + Number.EPSILON) * 100) / 100; }
 function toNum(v) { const x = Number(String(v).replace(/[%￥]/g,"").trim()); return Number.isFinite(x) ? x : NaN; }
+function normalizePosStr(pos) {
+    if (pos == null || String(pos).trim() === "") return "";
+    const p = toNum(pos);
+    if (!Number.isFinite(p) || p < 0) return "";
+    return String(round2(p));
+}
+function isNonNegativePosStr(posStr) {
+    const s = String(posStr).trim();
+    if (s === "") return true;
+    const p = toNum(s);
+    return Number.isFinite(p) && p >= 0;
+}
 function esc(s) { return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 
 function timeToMinutes(hhmm) {
@@ -768,7 +780,7 @@ function ensure3Slots(slots) {
     for (let i = 0; i < 3; i++) {
         const s = src[i];
         if (!s) continue;
-        out[i] = { note: s.note != null ? String(s.note) : "", pos: s.pos != null && s.pos !== "" ? String(s.pos) : "" };
+        out[i] = { note: s.note != null ? String(s.note) : "", pos: normalizePosStr(s.pos) };
     }
     return out;
 }
@@ -779,7 +791,7 @@ function normalizeChild(c, rootFb) {
         return { id:c.id?String(c.id):makeId(), symbol:String(c.symbol!=null?c.symbol:""), slots:ensure3Slots(c.slots), schedule:sch };
     }
     const slots = ensure3Slots([]);
-    slots[0] = { note: c.note!=null?String(c.note):String(c.symbol||""), pos: c.pos!=null&&c.pos!==""?String(c.pos):"" };
+    slots[0] = { note: c.note!=null?String(c.note):String(c.symbol||""), pos: normalizePosStr(c.pos) };
     return { id:c.id?String(c.id):makeId(), symbol:String(c.symbol!=null?c.symbol:""), slots:slots, schedule:sch };
 }
 function normalizeNode(n, rootFb) {
@@ -790,7 +802,7 @@ function normalizeNode(n, rootFb) {
         return { id:n.id?String(n.id):makeId(), symbol:String(n.symbol!=null?n.symbol:""), slots:ensure3Slots(n.slots), children:children, schedule:sch };
     }
     const slots = ensure3Slots([]);
-    slots[0] = { note: n.note != null ? String(n.note) : "", pos: n.pos != null && n.pos !== "" ? String(n.pos) : "" };
+    slots[0] = { note: n.note != null ? String(n.note) : "", pos: normalizePosStr(n.pos) };
     return { id:n.id?String(n.id):makeId(), symbol:String(n.symbol!=null?n.symbol:""), slots:slots, children:children, schedule:sch };
 }
 
@@ -869,7 +881,7 @@ function sumNodePos(node) {
     for (let i = 0; i < 3; i++) {
         const pos = getSlot(node, i).pos;
         const p = toNum(pos);
-        if (Number.isFinite(p) && String(pos).trim() !== "") sp = round2(sp + p);
+        if (Number.isFinite(p) && String(pos).trim() !== "" && p >= 0) sp = round2(sp + p);
     }
     return sp;
 }
@@ -901,7 +913,7 @@ function posFormulaParts(cat) {
     const parts = [];
     walkParentPositions(cat, (item) => {
         const p = toNum(item.pos);
-        if (Number.isFinite(p) && String(item.pos).trim() !== "") parts.push(round2(p));
+        if (Number.isFinite(p) && String(item.pos).trim() !== "" && p >= 0) parts.push(round2(p));
     });
     return parts;
 }
@@ -910,7 +922,7 @@ function sumCategory(cat) {
     let sp=0, sa=0;
     walkParentPositions(cat, (item) => {
         const p=toNum(item.pos);
-        if (Number.isFinite(p)&&String(item.pos).trim()!=="") {
+        if (Number.isFinite(p)&&String(item.pos).trim()!==""&&p>=0) {
             sp=round2(sp+p);
             const a=calcAmtTree(item.pos);
             if(a!=null) sa=round2(sa+a);
@@ -927,6 +939,7 @@ function sumCatPosIfReplace(cat, nodeId, slotIdx, newPosStr) {
     return sp;
 }
 function posChangeAllowed(cat, nodeId, slotIdx, newPosStr) {
+    if (!isNonNegativePosStr(newPosStr)) return false;
     const lim=Number(state.limits[cat]), L=Number.isFinite(lim)?lim:100;
     const after=sumCatPosIfReplace(cat,nodeId,slotIdx,newPosStr);
     const catOk=Number.isFinite(after)&&after<=L+1e-9;
@@ -944,7 +957,7 @@ function effectiveStep() { const s=Number(state.positionStep); return (Number.is
 function bumpPosStr(posStr, deltaSign) {
     const step=Math.max(effectiveStep(),0.01);
     let cur=toNum(posStr); if(!Number.isFinite(cur)||String(posStr).trim()==="") cur=0;
-    return String(round2(cur+deltaSign*step));
+    return String(round2(Math.max(0, cur+deltaSign*step)));
 }
 
 /* ---- 同步全局输入 ---- */
@@ -1237,7 +1250,7 @@ function noteInputHtml(cat, nodeId, slotIdx, noteVal) {
 function slotGroupHtml(cat, nodeId, slotIdx, slot) {
     const amt=calcAmtTree(slot.pos), amtDisp=amt==null?"—":String(round2(amt));
     return noteInputHtml(cat, nodeId, slotIdx, slot.note)
-        +'<input class="inp inp-pos" data-bind="1" data-cat="'+cat+'" data-id="'+esc(nodeId)+'" data-field="pos" data-slot="'+slotIdx+'" value="'+esc(slot.pos)+'" title="仓位%，可输入；选中后滚轮微调">'
+        +'<input class="inp inp-pos" data-bind="1" data-cat="'+cat+'" data-id="'+esc(nodeId)+'" data-field="pos" data-slot="'+slotIdx+'" value="'+esc(slot.pos)+'" min="0" step="0.01" inputmode="decimal" title="仓位%，可输入；选中后滚轮微调">'
         +'<span class="pct">%</span>'
         +'<input class="inp inp-amt" data-amt="1" data-slot="'+slotIdx+'" value="'+esc(amtDisp)+'" readonly title="金额" tabindex="-1">'
         +'<button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="'+cat+'" data-id="'+esc(nodeId)+'" data-slot="'+slotIdx+'" title="加仓">+</button>'
@@ -1316,7 +1329,8 @@ function renderTreeCat(cat) {
                 const si=Number(slotIdx);
                 const slot=getSlot(f.node, si);
                 if(!posChangeAllowed(cat,id,si,el.value)){el.value=slot.pos; return;}
-                slot.pos=el.value;
+                slot.pos=normalizePosStr(el.value);
+                el.value=slot.pos;
                 syncLimitsFromDom(); debouncedSave();
                 const amtEl=el.closest(".row-one")&&el.closest(".row-one").querySelector('[data-amt][data-slot="'+si+'"]');
                 if(amtEl){const a=calcAmtTree(slot.pos); amtEl.value=a==null?"—":String(round2(a));}
