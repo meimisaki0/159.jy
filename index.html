@@ -5,6 +5,8 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#0b1120">
     <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
     <title>仓位管理器</title>
     <style>
         /* ===== 基础变量 ===== */
@@ -375,6 +377,12 @@
         <span id="syncIcon" style="font-size: 13px; color: rgb(107, 114, 128);" data-cursor-element-id="cursor-el-5">☁</span>
         <span id="syncText" data-cursor-element-id="cursor-el-6">云端连接失败 · 使用本地数据</span>
         <button id="syncBtn" type="button" style="display: inline-block; margin-left: 8px; padding: 1px 8px; border: 1px solid var(--bd); border-radius: 4px; background: transparent; color: var(--accent2); font-size: 11px; cursor: pointer;" title="手动同步" data-cursor-element-id="cursor-el-7">↻ 同步</button>
+    </div>
+    <!-- PWA 安装提示条 -->
+    <div id="installBanner" style="display:none;align-items:center;justify-content:center;gap:8px;padding:6px 12px;background:rgba(251,191,36,.12);font-size:12px;color:#fbbf24;position:sticky;top:28px;z-index:99;">
+        <span>安装到手机桌面，像 App 一样使用</span>
+        <button id="installBtn" type="button" style="padding:2px 12px;border:1px solid #fbbf24;border-radius:4px;background:rgba(251,191,36,.15);color:#fbbf24;font-size:12px;cursor:pointer;">安装</button>
+        <button id="installDismiss" type="button" style="padding:2px 6px;border:none;background:transparent;color:#9ca3af;font-size:14px;cursor:pointer;">×</button>
     </div>
     <!-- 短线（置顶模块1） -->
     <div class="card" data-cursor-element-id="cursor-el-8">
@@ -1869,6 +1877,100 @@ if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(function() { /* 注册失败静默 */ });
     });
 }
+
+/* ---- PWA 安装引导 ---- */
+(function initPWAInstall() {
+    var deferredPrompt = null;
+    var banner = document.getElementById('installBanner');
+    var installBtn = document.getElementById('installBtn');
+    var dismissBtn = document.getElementById('installDismiss');
+
+    // 监听 beforeinstallprompt 事件（Chrome/Edge Android）
+    window.addEventListener('beforeinstallprompt', function(e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        // 检查是否已关闭过
+        if (!localStorage.getItem('pwa_install_dismissed')) {
+            banner.style.display = 'flex';
+        }
+    });
+
+    // 点击安装按钮
+    installBtn && installBtn.addEventListener('click', function() {
+        if (!deferredPrompt) {
+            // 没有原生安装提示时，显示手动指引
+            showManualGuide();
+            return;
+        }
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(function(choiceResult) {
+            if (choiceResult.outcome === 'accepted') {
+                console.log('[PWA] 用户同意安装');
+            }
+            deferredPrompt = null;
+            banner.style.display = 'none';
+        });
+    });
+
+    // 关闭提示
+    dismissBtn && dismissBtn.addEventListener('click', function() {
+        banner.style.display = 'none';
+        localStorage.setItem('pwa_install_dismissed', '1');
+    });
+
+    // 安装完成后隐藏
+    window.addEventListener('appinstalled', function() {
+        banner.style.display = 'none';
+        deferredPrompt = null;
+        console.log('[PWA] 安装完成');
+    });
+
+    // 非 Chrome 浏览器（如 iOS Safari）的手动安装指引
+    function showManualGuide() {
+        var ua = navigator.userAgent;
+        var isIOS = /iPad|iPhone|iPod/.test(ua);
+        var isSafari = /Safari/.test(ua) && !/Chrome/.test(ua);
+        
+        var msg = isIOS
+            ? '点击底部分享按钮  ↑  → 选择"添加到主屏幕"'
+            : isSafari
+            ? '点击菜单栏"分享" → 选择"添加到主屏幕"'
+            : '在浏览器菜单中选择"添加到主屏幕"或"安装应用"';
+        
+        // 用简单的自定义弹窗替代 alert
+        var overlay = document.createElement('div');
+        overlay.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.7);z-index:9999;display:flex;align-items:center;justify-content:center;';
+        var box = document.createElement('div');
+        box.style.cssText = 'background:#1e293b;border-radius:12px;padding:24px;max-width:320px;text-align:center;color:#e2e8f0;font-size:14px;line-height:1.6;';
+        box.innerHTML = '<div style="font-size:24px;margin-bottom:12px;">📱</div>' +
+            '<div style="margin-bottom:16px;">' + msg + '</div>' +
+            '<button id="pwaGuideClose" style="padding:8px 24px;border:1px solid #3b82f6;border-radius:6px;background:#3b82f6;color:#fff;font-size:14px;cursor:pointer;">知道了</button>';
+        overlay.appendChild(box);
+        document.body.appendChild(overlay);
+        document.getElementById('pwaGuideClose').addEventListener('click', function() {
+            document.body.removeChild(overlay);
+        });
+        overlay.addEventListener('click', function(e) {
+            if (e.target === overlay) document.body.removeChild(overlay);
+        });
+    }
+
+    // iOS Safari 没有 beforeinstallprompt，直接显示提示
+    var ua = navigator.userAgent;
+    var isIOS = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+    var isStandalone = window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+    if (isIOS && !isStandalone && !localStorage.getItem('pwa_install_dismissed')) {
+        // 延迟显示，避免干扰首次加载
+        setTimeout(function() {
+            banner.style.display = 'flex';
+            installBtn.textContent = '查看指引';
+        }, 3000);
+    }
+    // 已安装为独立模式时，隐藏安装条
+    if (isStandalone) {
+        banner && (banner.style.display = 'none');
+    }
+})();
 </script>
 
 </body></html>
