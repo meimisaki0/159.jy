@@ -81,8 +81,8 @@
             grid-template-rows: repeat(2, 1fr);
             gap: 8px;
         }
-        #posSummaryLayout { height: 244px; }
-        #posSummaryCard { height: 317px; }
+        #posSummaryLayout { min-height: 244px; height: auto; }
+        #posSummaryCard { min-height: 317px; height: auto; }
         .summary-item {
             background: var(--card2);
             border: 1px solid var(--bd);
@@ -90,8 +90,12 @@
             padding: 8px 10px;
             overflow: hidden;
         }
-        #posSum-1, #posSum-2, #posSum-3, #posSum-total, #settingsBlock { height: 133px; }
-        #noteBlock { height: 133px; overflow: hidden; }
+        #posSum-1, #posSum-2, #posSum-3, #posSum-total, #settingsBlock { min-height: 133px; height: auto; }
+        #noteBlock { min-height: 133px; height: auto; overflow: hidden; }
+        .slot-group {
+            display: inline-flex; align-items: center; gap: 2px;
+            flex-shrink: 0;
+        }
         .slot-sep {
             width: 1px; align-self: stretch; min-height: 24px;
             background: var(--bd-hi); flex-shrink: 0; margin: 0 3px;
@@ -102,7 +106,7 @@
         .si-stats {
             display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
             flex-shrink: 0; margin: 1px 0 2px;
-            height: 22px; width: 220px; max-width: 100%;
+            height: 22px; width: 220px; max-width: 100%; flex: 1 1 auto;
         }
         .si-stats .si-value { flex-shrink: 0; font-size: 18px; }
         .si-stats .si-amt { flex-shrink: 0; margin: 0; text-align: right; white-space: nowrap; }
@@ -112,7 +116,7 @@
             display: flex; align-items: center; justify-content: flex-end;
         }
         .summary-item .pie-wrap {
-            flex: 0 0 191px; width: 191px; max-width: 191px; min-width: 0;
+            flex: 0 0 191px; width: 191px; max-width: 100%; min-width: 0;
             display: flex; flex-direction: row; flex-wrap: nowrap;
             align-items: center; justify-content: flex-start;
             gap: 3px; margin: 0; height: 100%; text-align: left;
@@ -190,10 +194,9 @@
 
         /* ===== 行：单行紧凑布局 ===== */
         .row-one {
-            display: flex; flex-wrap: nowrap; align-items: center;
+            display: flex; flex-wrap: wrap; align-items: center;
             gap: 4px; padding: 4px 0;
             border-bottom: 1px solid rgba(30,45,74,.4);
-            overflow-x: auto;
         }
         .row-one:last-child { border-bottom: none; }
         tr.row--in-window td { background: var(--in-bg); }
@@ -341,23 +344,173 @@
         /* ===== 底部安全区 ===== */
         .bottom-safe { height: var(--safe-b); }
 
-        /* ===== 移动端微调 ===== */
+        /* ===== 移动端全面适配 ===== */
+
+        /* ---- 平板及以下 (< 768px) ---- */
+        @media (max-width: 767px) {
+            .summary-grid {
+                grid-template-columns: 1fr 1fr;
+                grid-template-rows: auto;
+            }
+            #posSummaryLayout { height: auto; }
+            #posSummaryCard { height: auto; }
+            #posSum-1, #posSum-2, #posSum-3, #posSum-total, #settingsBlock, #noteBlock { height: auto; min-height: 120px; }
+            .summary-item .pie-wrap {
+                flex: 0 0 140px; width: 140px; max-width: 140px;
+            }
+            .summary-item .pie-wrap svg { max-height: 64px; max-width: 64px; }
+            .si-stats { width: auto; max-width: 100%; }
+        }
+
+        /* ---- 手机横屏 / 小平板 (< 520px) ---- */
+        @media (max-width: 520px) {
+            .summary-grid {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto;
+                gap: 6px;
+            }
+            .summary-item .pie-wrap {
+                flex: 0 0 auto; width: auto; max-width: 100%;
+            }
+            .si-viz-row {
+                flex-direction: column;
+            }
+            .si-bar-col { width: 100%; }
+            .cat-header { flex-wrap: wrap; }
+            .cat-header .summary { margin-left: 0; width: 100%; order: 10; margin-top: 4px; }
+            .cat-header .cat-bar { max-width: 200px; }
+        }
+
+        /* ---- 手机竖屏 (< 420px) — 核心适配 ---- */
         @media (max-width: 420px) {
             html { font-size: 14px; }
             .app { padding: 0; }
-            .card { padding: 8px 3px; }
-            .summary-grid { gap: 6px; grid-template-columns: 1fr; grid-template-rows: auto; }
-            .si-stats .si-value { font-size: 15px; }
-            .summary-item .pie-wrap svg { max-height: 64px; max-width: 64px; }
-            .row-one { gap: 2px; }
-            .inp-sym { width: 56px; max-width: 72px; }
-            .inp-note { width: 44px; min-width: 36px; max-width: 60px; font-size: 11px; }
-            input.inp.inp-pos { width: 42px; min-width: 42px; max-width: 42px; flex: 0 0 42px; }
-            .inp-amt { width: 48px; min-width: 48px; max-width: 48px; flex: 0 0 48px; font-size: 10px; }
-            .sch-dd-btn { min-width: 60px; font-size: 9px; }
-            .inp-time { min-width: 60px; max-width: 72px; font-size: 10px; }
-            .btn-sm { padding: 0 3px; font-size: 10px; }
+            .card { padding: 8px 4px; margin-bottom: 8px; }
+
+            /* 仓位合计：单列堆叠 */
+            .summary-grid {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto;
+                gap: 6px;
+            }
+            .si-stats { width: auto; max-width: 100%; height: auto; }
+            .si-stats .si-value { font-size: 16px; }
+            .si-viz-row { flex-direction: column; gap: 6px; }
+            .si-bar-col { width: 100%; }
+            .summary-item .pie-wrap {
+                flex: 0 0 auto; width: 100%; max-width: 100%;
+                flex-direction: row; gap: 8px;
+                justify-content: flex-start;
+            }
+            .summary-item .pie-wrap svg { max-height: 56px; max-width: 56px; min-height: 48px; }
+            .summary-item .pie-legend { font-size: 9px; grid-template-columns: 1fr 1fr; }
+            .summary-item .pie-legend > div { max-width: 80px; }
+
+            /* ★★★ 行布局核心改造：仓位槽位换行排列 ★★★ */
+            .row-one {
+                flex-wrap: wrap;
+                gap: 2px 4px;
+                padding: 6px 0;
+                align-items: center;
+            }
+            /* 标的名称占满一行 */
+            .row-one > .inp-sym {
+                width: 100%; max-width: 100%;
+                flex: 0 0 100%;
+                margin-bottom: 2px;
+            }
+            /* 仓位槽位组：每个组独占一行 */
+            .row-one > .slot-group {
+                width: 100%; flex: 0 0 100%;
+                justify-content: flex-start; gap: 3px;
+                flex-wrap: wrap;
+            }
+            /* 仓位槽位分隔线：换行后改成水平线 */
+            .row-one > .slot-sep {
+                width: 100%; height: 1px; min-height: 1px;
+                margin: 3px 0; flex: 0 0 100%;
+            }
+            .inp-note { width: 44px; min-width: 36px; max-width: 56px; font-size: 11px; }
+            input.inp.inp-pos { width: 40px; min-width: 40px; max-width: 44px; flex: 0 0 40px; font-size: 13px; }
+            .inp-amt { width: 44px; min-width: 44px; max-width: 50px; flex: 0 0 44px; font-size: 10px; }
+            .btn-sm { padding: 0 4px; font-size: 11px; min-height: 28px; }
+
+            /* 时段选择器换行 */
+            .sch-wrap {
+                flex-wrap: wrap;
+                width: 100%;
+                flex: 0 0 100%;
+                margin-top: 4px;
+                gap: 4px;
+            }
+            .sch-dd-btn { min-width: 56px; font-size: 10px; }
+            .inp-time { min-width: 58px; max-width: 72px; font-size: 10px; }
+
+            /* 操作按钮行 */
+            .row-one > [data-act="addChild"],
+            .row-one > [data-act="del"] {
+                margin-top: 4px;
+            }
+
+            /* 分类标题换行 */
+            .cat-header { flex-wrap: wrap; gap: 4px; }
+            .cat-header .summary {
+                margin-left: 0; width: 100%;
+                order: 10; margin-top: 2px;
+                font-size: 10px;
+            }
+            .cat-header .cat-bar { max-width: 160px; }
+            .cat-header .limit-wrap { font-size: 10px; }
+            .cat-header .limit-wrap input { width: 44px; height: 22px; font-size: 11px; }
+
+            /* 工具栏和字段 */
+            .field { flex: 1 1 100%; min-width: 0; }
+            .toolbar { gap: 6px; }
+
+            /* 汇总条 */
+            .grand-bar .line { font-size: 11px; }
+
+            /* PWA安装条 */
+            #installBanner { font-size: 11px; }
+
+            /* 缩小饼图图例 */
+            .pie-legend { min-width: 0; }
+            .pie-wrap { gap: 8px; }
         }
+
+        /* ---- 中屏手机 (420-768px) 竖屏优化 ---- */
+        @media (min-width: 421px) and (max-width: 768px) {
+            .summary-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+            .row-one {
+                flex-wrap: wrap;
+                gap: 2px 4px;
+            }
+            .row-one > .inp-sym {
+                max-width: 50%;
+                flex: 0 0 auto;
+            }
+            .slot-group {
+                flex-wrap: nowrap;
+            }
+            .si-viz-row { flex-direction: column; gap: 6px; }
+            .si-bar-col { width: 100%; }
+            .pie-wrap { gap: 8px; }
+        }
+
+        /* ---- 超小屏 (< 360px) 极端压缩 ---- */
+        @media (max-width: 360px) {
+            html { font-size: 13px; }
+            input.inp.inp-pos { width: 36px; min-width: 36px; max-width: 40px; flex: 0 0 36px; }
+            .inp-amt { width: 40px; min-width: 40px; max-width: 44px; flex: 0 0 40px; }
+            .inp-note { width: 36px; min-width: 30px; max-width: 48px; font-size: 10px; }
+            .btn-sm { padding: 0 3px; font-size: 10px; min-height: 26px; }
+            .sch-dd-btn { min-width: 48px; font-size: 9px; padding: 0 2px; }
+            .inp-time { min-width: 52px; max-width: 64px; font-size: 9px; }
+        }
+
         @media (min-width: 768px) {
             .app { padding: 0; }
         }
@@ -1277,12 +1430,14 @@ function noteInputHtml(cat, nodeId, slotIdx, noteVal) {
 
 function slotGroupHtml(cat, nodeId, slotIdx, slot) {
     const amt=calcAmtTree(slot.pos), amtDisp=amt==null?"—":String(round2(amt));
-    return noteInputHtml(cat, nodeId, slotIdx, slot.note)
+    return '<div class="slot-group">'
+        +noteInputHtml(cat, nodeId, slotIdx, slot.note)
         +'<input class="inp inp-pos" data-bind="1" data-cat="'+cat+'" data-id="'+esc(nodeId)+'" data-field="pos" data-slot="'+slotIdx+'" value="'+esc(slot.pos)+'" min="0" step="0.01" inputmode="decimal" title="仓位%，可输入；选中后滚轮微调">'
         +'<span class="pct">%</span>'
         +'<input class="inp inp-amt" data-amt="1" data-slot="'+slotIdx+'" value="'+esc(amtDisp)+'" readonly title="金额" tabindex="-1">'
         +'<button type="button" class="btn btn-sm" data-act="bump" data-dir="1" data-cat="'+cat+'" data-id="'+esc(nodeId)+'" data-slot="'+slotIdx+'" title="加仓">+</button>'
-        +'<button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="'+cat+'" data-id="'+esc(nodeId)+'" data-slot="'+slotIdx+'" title="减仓">−</button>';
+        +'<button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="'+cat+'" data-id="'+esc(nodeId)+'" data-slot="'+slotIdx+'" title="减仓">−</button>'
+        +'</div>';
 }
 
 function posLimitInputHtml(cat, nodeId, limitVal) {
