@@ -88,8 +88,12 @@
             padding: 8px 10px;
             overflow: hidden;
         }
-        #posSum-1, #posSum-2, #posSum-3, #posSum-total { height: 133px; }
-        #settingsBlock, #noteBlock { height: 133px; overflow: hidden; }
+        #posSum-1, #posSum-2, #posSum-3, #posSum-total, #settingsBlock { height: 133px; }
+        #noteBlock { height: 133px; overflow: hidden; }
+        .slot-sep {
+            width: 1px; align-self: stretch; min-height: 24px;
+            background: var(--bd-hi); flex-shrink: 0; margin: 0 3px;
+        }
         .si-main { display: flex; flex-direction: column; height: 100%; }
         .si-body { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 1px; }
         .si-head { flex-shrink: 1; min-height: 0; overflow: hidden; }
@@ -431,7 +435,8 @@
                 <div class="summary-item" id="posSum-2"></div>
                 <div class="summary-item" id="posSum-3"></div>
                 <div class="summary-item" id="posSum-total"></div>
-                <div class="data-block" id="settingsBlock">
+                <div class="summary-item" id="settingsBlock"></div>
+                <div class="data-block" id="noteBlock">
                     <div class="toolbar">
                         <div class="field">
                             <label for="gTotalMain">总可用金额 (￥)</label>
@@ -442,8 +447,6 @@
                             <input class="inp" id="gStep" type="number" step="0.01" min="0.01" inputmode="decimal" style="width:100%;">
                         </div>
                     </div>
-                </div>
-                <div class="data-block" id="noteBlock">
                     <div class="io-row" style="margin-top:0;align-items:center;">
                         <input class="inp" id="noteOptInput" type="text" placeholder="输入可选备注" style="flex:1;min-width:120px;">
                         <button type="button" class="btn btn-sm btn-primary" id="btnNoteOptAdd">添加</button>
@@ -698,10 +701,10 @@ function defaultSchedule(fb) {
 
 function emptySlot() { return { note:"", pos:"" }; }
 function emptyChildNode(fb) {
-    return { id:makeId(), symbol:"", slots:[emptySlot(),emptySlot(),emptySlot()], schedule:defaultSchedule(fb) };
+    return { id:makeId(), symbol:"", posLimit:"", slots:[emptySlot(),emptySlot(),emptySlot()], schedule:defaultSchedule(fb) };
 }
 function emptyNode(fb) {
-    return { id:makeId(), symbol:"", slots:[emptySlot(),emptySlot(),emptySlot()], children:[], schedule:defaultSchedule(fb) };
+    return { id:makeId(), symbol:"", posLimit:"", slots:[emptySlot(),emptySlot(),emptySlot()], children:[], schedule:defaultSchedule(fb) };
 }
 
 function defaultTree(fb) {
@@ -787,23 +790,25 @@ function ensure3Slots(slots) {
 function normalizeChild(c, rootFb) {
     if (!c||typeof c!=="object") return emptyChildNode(rootFb);
     const sch = c.schedule&&typeof c.schedule==="object"?defaultSchedule(c.schedule):defaultSchedule(rootFb);
+    const pl = c.posLimit != null ? normalizePosStr(c.posLimit) : "";
     if (Array.isArray(c.slots)) {
-        return { id:c.id?String(c.id):makeId(), symbol:String(c.symbol!=null?c.symbol:""), slots:ensure3Slots(c.slots), schedule:sch };
+        return { id:c.id?String(c.id):makeId(), symbol:String(c.symbol!=null?c.symbol:""), posLimit:pl, slots:ensure3Slots(c.slots), schedule:sch };
     }
     const slots = ensure3Slots([]);
     slots[0] = { note: c.note!=null?String(c.note):String(c.symbol||""), pos: normalizePosStr(c.pos) };
-    return { id:c.id?String(c.id):makeId(), symbol:String(c.symbol!=null?c.symbol:""), slots:slots, schedule:sch };
+    return { id:c.id?String(c.id):makeId(), symbol:String(c.symbol!=null?c.symbol:""), posLimit:pl, slots:slots, schedule:sch };
 }
 function normalizeNode(n, rootFb) {
     if (!n||typeof n!=="object") return emptyNode(rootFb);
     const sch = n.schedule&&typeof n.schedule==="object" ? defaultSchedule(n.schedule) : defaultSchedule(rootFb);
     const children = Array.isArray(n.children) ? n.children.map(c => normalizeChild(c, rootFb)) : [];
+    const pl = n.posLimit != null ? normalizePosStr(n.posLimit) : "";
     if (Array.isArray(n.slots)) {
-        return { id:n.id?String(n.id):makeId(), symbol:String(n.symbol!=null?n.symbol:""), slots:ensure3Slots(n.slots), children:children, schedule:sch };
+        return { id:n.id?String(n.id):makeId(), symbol:String(n.symbol!=null?n.symbol:""), posLimit:pl, slots:ensure3Slots(n.slots), children:children, schedule:sch };
     }
     const slots = ensure3Slots([]);
     slots[0] = { note: n.note != null ? String(n.note) : "", pos: normalizePosStr(n.pos) };
-    return { id:n.id?String(n.id):makeId(), symbol:String(n.symbol!=null?n.symbol:""), slots:slots, children:children, schedule:sch };
+    return { id:n.id?String(n.id):makeId(), symbol:String(n.symbol!=null?n.symbol:""), posLimit:pl, slots:slots, children:children, schedule:sch };
 }
 
 state = loadState();
@@ -837,12 +842,14 @@ for (const c of ["1","2","3"]) {
     for (const n of state.tree[c]) {
         if (!Array.isArray(n.children)) n.children = [];
         if (!Array.isArray(n.slots)) n.slots = [emptySlot(), emptySlot(), emptySlot()];
+        if (n.posLimit == null) n.posLimit = "";
         for (const ch of n.children) {
             if (!Array.isArray(ch.slots)) {
                 ch.slots = ensure3Slots([]);
                 if (ch.note != null || ch.pos != null) ch.slots[0] = { note: String(ch.note||""), pos: ch.pos != null ? String(ch.pos) : "" };
             }
             if (ch.symbol == null) ch.symbol = "";
+            if (ch.posLimit == null) ch.posLimit = "";
         }
     }
 }
@@ -938,8 +945,21 @@ function sumCatPosIfReplace(cat, nodeId, slotIdx, newPosStr) {
     const sp=sumCategory(cat).sp; slot.pos=old;
     return sp;
 }
+function getNodePosLimit(node) {
+    if (!node || node.posLimit == null || String(node.posLimit).trim() === "") return null;
+    const lim = toNum(node.posLimit);
+    return Number.isFinite(lim) && lim >= 0 ? lim : null;
+}
 function posChangeAllowed(cat, nodeId, slotIdx, newPosStr) {
     if (!isNonNegativePosStr(newPosStr)) return false;
+    const f = findInTree(cat, nodeId);
+    if (f && Number(slotIdx) === 0) {
+        const nodeLim = getNodePosLimit(f.node);
+        if (nodeLim != null && String(newPosStr).trim() !== "") {
+            const p = toNum(newPosStr);
+            if (Number.isFinite(p) && p > nodeLim + 1e-9) return false;
+        }
+    }
     const lim=Number(state.limits[cat]), L=Number.isFinite(lim)?lim:100;
     const after=sumCatPosIfReplace(cat,nodeId,slotIdx,newPosStr);
     const catOk=Number.isFinite(after)&&after<=L+1e-9;
@@ -1257,13 +1277,22 @@ function slotGroupHtml(cat, nodeId, slotIdx, slot) {
         +'<button type="button" class="btn btn-sm" data-act="bump" data-dir="-1" data-cat="'+cat+'" data-id="'+esc(nodeId)+'" data-slot="'+slotIdx+'" title="减仓">−</button>';
 }
 
+function posLimitInputHtml(cat, nodeId, limitVal) {
+    return '<span class="lbl" title="第一个仓位上限"></span>'
+        +'<input class="inp inp-lim mono" placeholder="上限" data-bind="1" data-cat="'+cat+'" data-id="'+esc(nodeId)+'" data-field="posLimit" value="'+esc(limitVal||"")+'" min="0" step="0.01" inputmode="decimal" title="第一个仓位输入上限%，留空不限">';
+}
+
 function rowNodeHtml(cat, node, opts) {
     opts = opts || {};
     const indent = opts.indent ? " indent-row" : "";
     const schSel = scheduleEditorHtml("tree", cat, node.id, node.schedule);
     let h = '<div class="row-one'+indent+'">'
         +'<input class="inp inp-sym" placeholder="标的" data-bind="1" data-cat="'+cat+'" data-id="'+esc(node.id)+'" data-field="symbol" value="'+esc(node.symbol||"")+'">';
-    for (let i=0;i<3;i++) h += slotGroupHtml(cat, node.id, i, getSlot(node, i));
+    for (let i=0;i<3;i++) {
+        if (i > 0) h += '<span class="slot-sep" aria-hidden="true"></span>';
+        h += slotGroupHtml(cat, node.id, i, getSlot(node, i));
+    }
+    h += posLimitInputHtml(cat, node.id, node.posLimit);
     h += schSel;
     if (opts.addChild) {
         h += '<button type="button" class="btn btn-sm btn-primary" data-act="addChild" data-cat="'+cat+'" data-id="'+esc(node.id)+'" title="添加子标的">子</button>';
@@ -1320,7 +1349,12 @@ function renderTreeCat(cat) {
         el.addEventListener("input",()=>{
             const id=el.getAttribute("data-id"), f=findInTree(cat,id);
             if(!f) return;
-            if(field==="symbol") { f.node.symbol=el.value; syncLimitsFromDom(); debouncedSave(); return; }
+            if(field==="symbol") { f.node.symbol=el.value; syncLimitsFromDom(); debouncedSave(); refreshPosSummariesOnly(); return; }
+            if(field==="posLimit") {
+                f.node.posLimit = normalizePosStr(el.value);
+                el.value = f.node.posLimit;
+                syncLimitsFromDom(); debouncedSave(); return;
+            }
             if(field==="note") {
                 getSlot(f.node, Number(slotIdx)).note=el.value;
                 syncLimitsFromDom(); debouncedSave(); return;
@@ -1554,6 +1588,85 @@ function buildTotalSegBar(s1, s2, s3) {
     ]);
 }
 
+function symbolTotalsAcrossCats() {
+    const map = {};
+    function addNode(node, cat) {
+        const sym = (node.symbol || "").trim();
+        if (!sym) return;
+        const sp = sumNodePos(node);
+        let amt = 0;
+        for (let i = 0; i < 3; i++) {
+            const a = calcAmtTree(getSlot(node, i).pos);
+            if (a != null) amt = round2(amt + a);
+        }
+        if (!map[sym]) map[sym] = { sym: sym, byCat: {"1":0,"2":0,"3":0}, total: 0, amt: 0 };
+        map[sym].byCat[cat] = round2(map[sym].byCat[cat] + sp);
+        map[sym].total = round2(map[sym].total + sp);
+        map[sym].amt = round2(map[sym].amt + amt);
+    }
+    for (const c of ["1","2","3"]) {
+        for (const n of state.tree[c]) {
+            addNode(n, c);
+            for (const ch of (n.children || [])) addNode(ch, c);
+        }
+    }
+    return Object.keys(map).sort(function(a, b) {
+        return map[b].total - map[a].total || a.localeCompare(b, "zh-CN");
+    }).map(function(k) { return map[k]; });
+}
+
+function symbolFormulaDetail(item) {
+    const parts = ["1","2","3"].map(function(c) { return item.byCat[c]; }).filter(function(v) { return v > 0; });
+    if (!parts.length) return null;
+    if (parts.length === 1) return esc(item.sym) + " " + parts[0];
+    return esc(item.sym) + " " + parts.join(" + ") + " = <strong>" + item.total + "</strong>";
+}
+
+function buildSymbolCrossBar(items, totalLim) {
+    totalLim = totalLim > 0 ? totalLim : 100;
+    const active = items.filter(function(it) { return it.total > 0; });
+    const segments = active.map(function(it, i) {
+        return {
+            pct: round2(it.total / totalLim * 100),
+            color: SYM_PIE_PAL[i % SYM_PIE_PAL.length],
+            label: it.sym,
+            value: it.total
+        };
+    });
+    const used = active.reduce(function(s, it) { return round2(s + it.total); }, 0);
+    const idle = Math.max(0, round2(totalLim - used));
+    if (idle > 0) segments.push({ pct: round2(idle / totalLim * 100), color: "#1e2d4a", label: "空闲", value: idle });
+    if (!segments.length) return [{ pct: 100, color: "#1e2d4a", label: "空闲", value: totalLim }];
+    return segments;
+}
+
+function renderSymbolSummary() {
+    const el = document.getElementById("settingsBlock");
+    if (!el) return;
+    const items = symbolTotalsAcrossCats().filter(function(it) { return it.total > 0; });
+    const totalPos = round2(items.reduce(function(s, it) { return round2(s + it.total); }, 0));
+    const totalAmt = round2(items.reduce(function(s, it) { return round2(s + it.amt); }, 0));
+    const detailLines = items.map(symbolFormulaDetail).filter(Boolean);
+    const formulaStr = detailLines.length ? detailLines.join(" · ") : "—";
+    const barSegs = buildSymbolCrossBar(items, 100);
+    const pieSlices = barSegs.filter(function(s) { return s.label; }).map(function(s) {
+        return { label: s.label, pieVal: s.pct, displayVal: s.value, color: s.color };
+    });
+    el.innerHTML =
+        '<div class="si-main"><div class="si-body">'
+        + '<div class="si-head">'
+        + '<div class="si-label">标的合计</div>'
+        + '<div class="si-formula">' + formulaStr + '</div>'
+        + '</div>'
+        + '<div class="si-stats">'
+        + '<div class="si-value total-c">' + totalPos + ' <span class="si-limit">/ 100 %</span></div>'
+        + '<div class="si-amt">金额：<strong>' + totalAmt + '</strong> ￥</div>'
+        + '</div>'
+        + buildSummaryVizHtml(buildSymbolBarHtml(barSegs), "pieSvg-sym", "pieLegend-sym")
+        + '</div></div>';
+    renderMiniPie(document.getElementById("pieSvg-sym"), document.getElementById("pieLegend-sym"), pieSlices, 100, {});
+}
+
 /* ---- 仓位合计面板 ---- */
 function renderPosSummary() {
     const catNames = {"1":"短线","2":"中线","3":"长线"};
@@ -1614,6 +1727,7 @@ function renderPosSummary() {
         + buildSummaryVizHtml(totalBar, "pieSvg-total", "pieLegend-total")
         + '</div></div>';
     renderTotalPie(formulas);
+    renderSymbolSummary();
 }
 
 function renderTotalPie(formulas) {
