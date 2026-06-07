@@ -1072,9 +1072,13 @@ function getSlot(node, idx) {
 }
 
 function walkParentPositions(cat, fn) {
-    for (const n of state.tree[cat]) {
-        for (let i = 0; i < 3; i++) fn(getSlot(n, i));
-    }
+    for (const n of state.tree[cat]) fn(getSlot(n, 0));
+}
+function nodeFirstSlotPos(node) {
+    const pos = getSlot(node, 0).pos;
+    const p = toNum(pos);
+    if (!Number.isFinite(p) || String(pos).trim() === "" || p < 0) return 0;
+    return round2(p);
 }
 
 function sumNodePos(node) {
@@ -1109,7 +1113,7 @@ function parentChildOkAfterChange(cat, nodeId, slotIdx, newPosStr) {
     return ok;
 }
 
-/* 仓位公式明细：仅收集标的（不含子类）非空仓位值 */
+/* 仓位公式明细：仅收集各标的第一个仓位（不含子类） */
 function posFormulaParts(cat) {
     const parts = [];
     walkParentPositions(cat, (item) => {
@@ -1707,7 +1711,7 @@ const CAT_BAR_COLORS = {"1":"#3b82f6","2":"#22c55e","3":"#a855f7"};
 function catSymbolItems(cat) {
     const items = [];
     for (const n of state.tree[cat]) {
-        const sp = sumNodePos(n);
+        const sp = nodeFirstSlotPos(n);
         if (sp > 0) items.push({ label: (n.symbol || "").trim() || "未命名", value: sp });
     }
     return items;
