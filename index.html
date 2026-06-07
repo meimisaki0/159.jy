@@ -1826,12 +1826,10 @@ function symbolTotalsAcrossCats() {
     function addNode(node, cat) {
         const sym = (node.symbol || "").trim();
         if (!sym) return;
-        const sp = sumNodePos(node);
-        let amt = 0;
-        for (let i = 0; i < 3; i++) {
-            const a = calcAmtTree(getSlot(node, i).pos);
-            if (a != null) amt = round2(amt + a);
-        }
+        const sp = nodeFirstSlotPos(node);
+        const pos0 = getSlot(node, 0).pos;
+        const a = calcAmtTree(pos0);
+        const amt = a != null ? a : 0;
         if (!map[sym]) map[sym] = { sym: sym, byCat: {"1":0,"2":0,"3":0}, total: 0, amt: 0 };
         map[sym].byCat[cat] = round2(map[sym].byCat[cat] + sp);
         map[sym].total = round2(map[sym].total + sp);
@@ -1849,10 +1847,11 @@ function symbolTotalsAcrossCats() {
 }
 
 function symbolFormulaDetail(item) {
-    const parts = ["1","2","3"].map(function(c) { return item.byCat[c]; }).filter(function(v) { return v > 0; });
-    if (!parts.length) return null;
-    if (parts.length === 1) return esc(item.sym) + " " + parts[0];
-    return esc(item.sym) + " " + parts.join(" + ") + " = <strong>" + item.total + "</strong>";
+    const vals = ["1","2","3"].map(function(c) { return item.byCat[c] || 0; });
+    if (!vals.some(function(v) { return v > 0; })) return null;
+    const formula = vals.join("+");
+    if (vals.filter(function(v) { return v > 0; }).length === 1) return esc(item.sym) + " " + formula;
+    return esc(item.sym) + " " + formula + " = <strong>" + item.total + "</strong>";
 }
 
 function buildSymbolCrossBar(items, totalLim) {
