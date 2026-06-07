@@ -8,6 +8,8 @@
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
     <title>仓位管理器</title>
+    <!-- Supabase Auth SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
     <style>
         /* ===== 基础变量 ===== */
         :root {
@@ -524,15 +526,83 @@
         #syncBtn { transition: opacity .2s; }
         #syncBtn:hover { opacity: .7; }
         #syncBtn:active { transform: scale(.95); }
+
+        /* ========== 登录弹窗 ========== */
+        #authOverlay {
+            display: none; position: fixed; inset: 0; z-index: 9999;
+            background: rgba(0,0,0,.7); backdrop-filter: blur(4px);
+            justify-content: center; align-items: center;
+        }
+        #authOverlay.show { display: flex; }
+        .auth-card {
+            background: #0f172a; border: 1px solid #334155; border-radius: 12px;
+            width: 92%; max-width: 380px; padding: 28px 24px;
+            box-shadow: 0 20px 40px rgba(0,0,0,.5);
+        }
+        .auth-logo { text-align: center; margin-bottom: 6px; }
+        .auth-logo span {
+            display: inline-block; width: 48px; height: 48px; line-height: 48px;
+            background: #fbbf24; color: #0b1120; font-size: 24px; font-weight: 700;
+            border-radius: 12px;
+        }
+        .auth-title { text-align: center; color: #f1f5f9; font-size: 18px; font-weight: 600; margin: 10px 0 4px; }
+        .auth-subtitle { text-align: center; color: #94a3b8; font-size: 13px; margin-bottom: 18px; }
+        .auth-tabs { display: flex; gap: 0; margin-bottom: 16px; border: 1px solid #334155; border-radius: 8px; overflow: hidden; }
+        .auth-tab {
+            flex: 1; padding: 8px; text-align: center; font-size: 13px; cursor: pointer;
+            background: transparent; color: #94a3b8; border: none; transition: all .2s;
+        }
+        .auth-tab.active { background: #1e293b; color: #fbbf24; font-weight: 600; }
+        .auth-field { margin-bottom: 12px; }
+        .auth-field label { display: block; color: #94a3b8; font-size: 12px; margin-bottom: 4px; }
+        .auth-field input {
+            width: 100%; height: 40px; padding: 0 12px; border-radius: 8px;
+            border: 1px solid #334155; background: #1e293b; color: #f1f5f9;
+            font-size: 14px; box-sizing: border-box; outline: none; transition: border .2s;
+        }
+        .auth-field input:focus { border-color: #fbbf24; }
+        .auth-btn {
+            width: 100%; height: 42px; border: none; border-radius: 8px; cursor: pointer;
+            background: #fbbf24; color: #0b1120; font-size: 15px; font-weight: 600;
+            transition: all .2s; margin-top: 4px;
+        }
+        .auth-btn:hover { background: #f59e0b; }
+        .auth-btn:active { transform: scale(.97); }
+        .auth-btn:disabled { opacity: .5; cursor: not-allowed; }
+        .auth-error { color: #f87171; font-size: 12px; text-align: center; margin-top: 8px; min-height: 18px; }
+        .auth-hint { color: #64748b; font-size: 11px; text-align: center; margin-top: 10px; }
+
+        /* 用户信息区 */
+        .user-info {
+            display: flex; align-items: center; gap: 8px;
+            margin-left: auto; font-size: 12px; color: #94a3b8;
+        }
+        .user-info .user-email { color: #fbbf24; max-width: 120px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .user-info .logout-btn {
+            background: none; border: 1px solid #475569; color: #94a3b8;
+            padding: 2px 8px; border-radius: 4px; font-size: 11px; cursor: pointer;
+            transition: all .2s;
+        }
+        .user-info .logout-btn:hover { border-color: #f87171; color: #f87171; }
+        .user-info .login-btn {
+            background: #fbbf24; border: none; color: #0b1120;
+            padding: 3px 10px; border-radius: 4px; font-size: 11px; font-weight: 600;
+            cursor: pointer; transition: all .2s;
+        }
+        .user-info .login-btn:hover { background: #f59e0b; }
     </style>
 <link rel="stylesheet" href="https://fonts.bytedance.com/dfd/api/v1/css?family=DOUYINSANSBOLD-GB:500&amp;display=swap&amp;t=fd8d3e33-ea5c-40c1-a38b-bf6529186903"><link rel="stylesheet" href="https://fonts.bytedance.com/dfd/api/v1/css?family=DOUYINSANSBOLD-GB:500&amp;display=swap&amp;t=fd8d3e33-ea5c-40c1-a38b-bf6529186903"><style>* { cursor: crosshair !important; }</style></head>
 <body style="cursor: crosshair;" data-cursor-element-id="cursor-el-2">
 <div class="app" id="appRoot" data-cursor-element-id="cursor-el-3">
     <!-- 云端同步状态栏 -->
-    <div id="syncBar" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 12px;background:rgba(59,130,246,.12);border-radius:0 0 var(--radius-sm) var(--radius-sm);font-size:11px;color:var(--muted);position:sticky;top:0;z-index:100;" data-cursor-element-id="cursor-el-4">
-        <span id="syncIcon" style="font-size: 13px; color: rgb(107, 114, 128);" data-cursor-element-id="cursor-el-5">☁</span>
-        <span id="syncText" data-cursor-element-id="cursor-el-6">云端连接失败 · 使用本地数据</span>
-        <button id="syncBtn" type="button" style="display: inline-block; margin-left: 8px; padding: 1px 8px; border: 1px solid var(--bd); border-radius: 4px; background: transparent; color: var(--accent2); font-size: 11px; cursor: pointer;" title="手动同步" data-cursor-element-id="cursor-el-7">↻ 同步</button>
+    <div id="syncBar" style="display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 12px;background:rgba(59,130,246,.12);border-radius:0 0 var(--radius-sm) var(--radius-sm);font-size:11px;color:var(--muted);position:sticky;top:0;z-index:100;">
+        <span id="syncIcon" style="font-size: 13px; color: rgb(107, 114, 128);">☁</span>
+        <span id="syncText">云端连接失败 · 使用本地数据</span>
+        <button id="syncBtn" type="button" style="display: inline-block; margin-left: 8px; padding: 1px 8px; border: 1px solid var(--bd); border-radius: 4px; background: transparent; color: var(--accent2); font-size: 11px; cursor: pointer;" title="手动同步">↻ 同步</button>
+        <span id="authDivider" style="display:none;margin:0 4px;color:var(--bd);">|</span>
+        <span id="userInfo" style="display:none;font-size:11px;color:var(--accent2);cursor:default;"></span>
+        <button id="loginBtn" type="button" style="display:none;margin-left:8px;padding:1px 8px;border:1px solid var(--accent2);border-radius:4px;background:transparent;color:var(--accent2);font-size:11px;cursor:pointer;">登录</button>
+        <button id="logoutBtn" type="button" style="display:none;margin-left:4px;padding:1px 6px;border:1px solid var(--bd);border-radius:4px;background:transparent;color:var(--muted);font-size:11px;cursor:pointer;">登出</button>
     </div>
     <!-- PWA 安装提示条 -->
     <div id="installBanner" style="display:none;align-items:center;justify-content:center;gap:8px;padding:6px 12px;background:rgba(251,191,36,.12);font-size:12px;color:#fbbf24;position:sticky;top:28px;z-index:99;">
@@ -667,6 +737,104 @@ const DEFAULT_WEEKS = [1,2,3,4,5];
 const DEFAULT_START = "09:30";
 const DEFAULT_END = "15:00";
 
+/* ---- 身份验证模块 ---- */
+const Auth = (() => {
+    let supabase = null;
+    let currentUser = null;      // { id, email }
+    let sessionToken = null;
+
+    // 初始化 Supabase 客户端
+    async function init() {
+        try {
+            const res = await fetch('/api/supabase-config');
+            const json = await res.json();
+            if (!json.success || !json.data) throw new Error('获取配置失败');
+            supabase = window.supabase.createClient(json.data.url, json.data.anonKey);
+
+            // 监听登录状态变化
+            supabase.auth.onAuthStateChange((event, session) => {
+                if (session && session.user) {
+                    currentUser = { id: session.user.id, email: session.user.email };
+                    sessionToken = session.access_token;
+                } else {
+                    currentUser = null;
+                    sessionToken = null;
+                }
+                updateUI();
+                // 登录/登出时触发数据同步
+                if (event === 'SIGNED_IN') {
+                    CloudSync.pullAndApply();
+                }
+            });
+
+            // 检查当前会话
+            const { data: { session } } = await supabase.auth.getSession();
+            if (session && session.user) {
+                currentUser = { id: session.user.id, email: session.user.email };
+                sessionToken = session.access_token;
+            }
+            updateUI();
+        } catch (e) {
+            console.warn('[Auth] 初始化失败:', e.message);
+        }
+    }
+
+    // 登录
+    async function signIn(email, password) {
+        if (!supabase) throw new Error('Auth 未初始化');
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        return data.user;
+    }
+
+    // 注册
+    async function signUp(email, password) {
+        if (!supabase) throw new Error('Auth 未初始化');
+        const { data, error } = await supabase.auth.signUp({ email, password });
+        if (error) throw error;
+        // Auth 配置为 autoConfirm，注册后自动登录
+        return data.user;
+    }
+
+    // 登出
+    async function signOut() {
+        if (!supabase) return;
+        await supabase.auth.signOut();
+        currentUser = null;
+        sessionToken = null;
+        updateUI();
+    }
+
+    // 获取 session token（供 CloudSync 使用）
+    function getToken() { return sessionToken; }
+
+    // 是否已登录
+    function isLoggedIn() { return !!currentUser; }
+
+    // 获取用户信息
+    function getUser() { return currentUser; }
+
+    // 更新 UI 显示
+    function updateUI() {
+        const userInfo = document.getElementById('userInfo');
+        const loginBtn = document.getElementById('loginBtn');
+        const userAvatar = document.getElementById('userAvatar');
+        const userName = document.getElementById('userName');
+
+        if (currentUser) {
+            if (userInfo) userInfo.style.display = 'flex';
+            if (loginBtn) loginBtn.style.display = 'none';
+            if (userName) userName.textContent = currentUser.email;
+            if (userAvatar) userAvatar.textContent = currentUser.email.charAt(0).toUpperCase();
+        } else {
+            if (userInfo) userInfo.style.display = 'none';
+            if (loginBtn) loginBtn.style.display = 'inline-flex';
+        }
+    }
+
+    return { init, signIn, signUp, signOut, getToken, isLoggedIn, getUser, updateUI };
+})();
+
 /* ---- 云端同步模块 ---- */
 const CloudSync = (() => {
     let syncTimer = null;
@@ -713,9 +881,12 @@ const CloudSync = (() => {
     async function upload(data) {
         try {
             updateUI('syncing', '正在同步...');
+            const headers = { 'Content-Type': 'application/json' };
+            const session = Auth.getSession();
+            if (session) headers['x-session'] = session;
             const res = await fetch('/api/portfolio', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: headers,
                 body: JSON.stringify({ data: data })
             });
             if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -738,7 +909,10 @@ const CloudSync = (() => {
     async function download() {
         try {
             updateUI('syncing', '正在加载云端数据...');
-            const res = await fetch('/api/portfolio');
+            const headers = {};
+            const session = Auth.getSession();
+            if (session) headers['x-session'] = session;
+            const res = await fetch('/api/portfolio', { headers: headers });
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const result = await res.json();
             if (!result.success) throw new Error(result.error || '加载失败');
@@ -1009,24 +1183,28 @@ state = loadState();
 
 // 云端同步初始化：尝试从云端拉取最新数据，若云端有数据则合并/覆盖本地
 (async function initCloudSync() {
+    // 先初始化 Auth 模块
+    await Auth.init();
     CloudSync.bindSyncButton();
-    try {
-        const cloudData = await CloudSync.init();
-        if (cloudData && typeof cloudData === 'object') {
-            // 云端数据优先：如果云端有数据，用云端数据覆盖本地
-            const parsed = parseStateV5(cloudData);
-            if (parsed) {
-                state = parsed;
-                saveState(state);
-                if (typeof render === 'function') render();
+    // 仅在已登录时才从云端拉取数据
+    if (Auth.isLoggedIn()) {
+        try {
+            const cloudData = await CloudSync.init();
+            if (cloudData && typeof cloudData === 'object') {
+                const parsed = parseStateV5(cloudData);
+                if (parsed) {
+                    state = parsed;
+                    saveState(state);
+                    if (typeof render === 'function') render();
+                }
             }
+        } catch (e) {
+            console.warn('[init] 云端同步初始化失败，使用本地数据:', e.message);
         }
-    } catch (e) {
-        console.warn('[init] 云端同步初始化失败，使用本地数据:', e.message);
     }
     // 页面获得焦点时自动从云端拉取最新数据（多设备同步关键）
     document.addEventListener('visibilitychange', function() {
-        if (document.visibilityState === 'visible') {
+        if (document.visibilityState === 'visible' && Auth.isLoggedIn()) {
             CloudSync.pullAndApply();
         }
     });
@@ -2197,5 +2375,41 @@ if ('serviceWorker' in navigator) {
     }
 })();
 </script>
+
+    <!-- 登录/注册弹窗 -->
+    <div id="authModal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);align-items:center;justify-content:center;">
+        <div style="background:var(--bg,#0b1120);border:1px solid var(--bd,#1e293b);border-radius:16px;padding:32px 28px;width:92%;max-width:360px;box-shadow:0 25px 50px rgba(0,0,0,.4);position:relative;">
+            <div style="text-align:center;margin-bottom:24px;">
+                <div style="font-size:28px;margin-bottom:8px;">🔐</div>
+                <h2 id="authTitle" style="margin:0 0 4px;font-size:18px;color:var(--text,#f1f5f9);">登录账户</h2>
+                <p id="authSubtitle" style="margin:0;font-size:12px;color:var(--muted,#64748b);">登录后数据自动云端同步</p>
+            </div>
+            <form id="authForm" autocomplete="off">
+                <div id="authNameGroup" style="display:none;margin-bottom:14px;">
+                    <label style="display:block;font-size:12px;color:var(--muted,#64748b);margin-bottom:4px;">昵称</label>
+                    <input id="authName" type="text" placeholder="你的昵称" maxlength="20" style="width:100%;height:40px;padding:0 12px;border:1px solid var(--bd,#1e293b);border-radius:8px;background:rgba(255,255,255,.05);color:var(--text,#f1f5f9);font-size:14px;outline:none;box-sizing:border-box;">
+                </div>
+                <div style="margin-bottom:14px;">
+                    <label style="display:block;font-size:12px;color:var(--muted,#64748b);margin-bottom:4px;">邮箱</label>
+                    <input id="authEmail" type="email" placeholder="your@email.com" required style="width:100%;height:40px;padding:0 12px;border:1px solid var(--bd,#1e293b);border-radius:8px;background:rgba(255,255,255,.05);color:var(--text,#f1f5f9);font-size:14px;outline:none;box-sizing:border-box;">
+                </div>
+                <div style="margin-bottom:14px;">
+                    <label style="display:block;font-size:12px;color:var(--muted,#64748b);margin-bottom:4px;">密码</label>
+                    <input id="authPassword" type="password" placeholder="至少6位" required minlength="6" style="width:100%;height:40px;padding:0 12px;border:1px solid var(--bd,#1e293b);border-radius:8px;background:rgba(255,255,255,.05);color:var(--text,#f1f5f9);font-size:14px;outline:none;box-sizing:border-box;">
+                </div>
+                <div id="authConfirmGroup" style="display:none;margin-bottom:14px;">
+                    <label style="display:block;font-size:12px;color:var(--muted,#64748b);margin-bottom:4px;">确认密码</label>
+                    <input id="authConfirm" type="password" placeholder="再次输入密码" style="width:100%;height:40px;padding:0 12px;border:1px solid var(--bd,#1e293b);border-radius:8px;background:rgba(255,255,255,.05);color:var(--text,#f1f5f9);font-size:14px;outline:none;box-sizing:border-box;">
+                </div>
+                <div id="authError" style="display:none;margin-bottom:10px;padding:6px 10px;border-radius:6px;background:rgba(239,68,68,.15);color:#f87171;font-size:12px;"></div>
+                <button id="authSubmit" type="submit" style="width:100%;height:42px;border:none;border-radius:8px;background:var(--accent2,#3b82f6);color:#fff;font-size:14px;font-weight:600;cursor:pointer;transition:opacity .15s;">登录</button>
+            </form>
+            <div style="text-align:center;margin-top:16px;font-size:12px;color:var(--muted,#64748b);">
+                <span id="authToggleText">没有账户？</span>
+                <button id="authToggleBtn" type="button" style="border:none;background:none;color:var(--accent2,#3b82f6);cursor:pointer;font-size:12px;font-weight:600;">注册</button>
+            </div>
+            <button id="authClose" type="button" style="position:absolute;top:12px;right:14px;border:none;background:none;color:var(--muted,#64748b);font-size:18px;cursor:pointer;">✕</button>
+        </div>
+    </div>
 
 </body></html>
