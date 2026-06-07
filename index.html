@@ -214,8 +214,8 @@
             -webkit-appearance: none; appearance: none;
         }
         input.inp:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px rgba(59,130,246,.25); }
-        .inp-sym { width: 72px; max-width: 100px; flex: 0 1 auto; font-size: 13px; }
-        .inp-note { width: 56px; min-width: 44px; max-width: 80px; flex: 0 1 auto; font-size: 12px; color: var(--muted); }
+        .inp-sym { width: 43px; max-width: 100px; flex: 0 1 auto; font-size: 13px; }
+        .inp-note { width: 80px; min-width: 70px; max-width: 80px; flex: 0 1 auto; font-size: 12px; color: var(--muted); }
         input.inp.inp-pos {
             width: 48px; min-width: 48px; max-width: 48px; flex: 0 0 48px;
             color: var(--gold2); font-weight: 800; text-align: right;
@@ -242,8 +242,8 @@
         .sch-wrap { display: inline-flex; align-items: center; gap: 3px; flex-wrap: nowrap; }
         .sch-dd { position: relative; flex: 0 0 auto; }
         .sch-dd-btn {
-            height: 26px; min-width: 72px; max-width: 120px;
-            padding: 0 4px; border-radius: 4px;
+            height: 32px; min-width: 65px; max-width: 65px;
+            padding: 0 4px; border-radius: 8px;
             border: 1px solid var(--bd); background: #0a1020;
             color: var(--txt); font-size: 11px; font-family: inherit;
             text-align: left; cursor: pointer;
@@ -276,11 +276,14 @@
             min-width: 100px; max-width: 220px; max-height: 180px; overflow-y: auto;
             padding: 6px; background: #0c1220; border: 1px solid var(--accent);
             border-radius: var(--radius-sm); box-shadow: 0 12px 40px rgba(0,0,0,.8);
+            -webkit-overflow-scrolling: touch;
+            overscroll-behavior: contain;
+            touch-action: pan-y;
         }
         .note-hist-pop--vis { display: block; }
         .note-hist-pop-inner { display: flex; flex-direction: column; gap: 3px; }
         .note-hist-pop-btn {
-            width: 100%; padding: 6px 8px; border-radius: 4px;
+            width: 100%; min-height: 36px; padding: 8px 10px; border-radius: 4px;
             border: 1px solid var(--bd); background: var(--card);
             color: var(--txt); font-size: 12px; font-family: inherit;
             text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -430,7 +433,7 @@
                 width: 100%; height: 1px; min-height: 1px;
                 margin: 3px 0; flex: 0 0 100%;
             }
-            .inp-note { width: 44px; min-width: 36px; max-width: 56px; font-size: 11px; }
+            .inp-note { width: 72px; min-width: 64px; max-width: 80px; font-size: 11px; }
             input.inp.inp-pos { width: 40px; min-width: 40px; max-width: 44px; flex: 0 0 40px; font-size: 13px; }
             .inp-amt { width: 44px; min-width: 44px; max-width: 50px; flex: 0 0 44px; font-size: 10px; }
             .btn-sm { padding: 0 4px; font-size: 11px; min-height: 28px; }
@@ -443,7 +446,7 @@
                 margin-top: 4px;
                 gap: 4px;
             }
-            .sch-dd-btn { min-width: 56px; font-size: 10px; }
+            .sch-dd-btn { min-width: 56px; max-width: 72px; font-size: 10px; }
             .inp-time { min-width: 58px; max-width: 72px; font-size: 10px; }
 
             /* 操作按钮行 */
@@ -505,9 +508,9 @@
             html { font-size: 13px; }
             input.inp.inp-pos { width: 36px; min-width: 36px; max-width: 40px; flex: 0 0 36px; }
             .inp-amt { width: 40px; min-width: 40px; max-width: 44px; flex: 0 0 40px; }
-            .inp-note { width: 36px; min-width: 30px; max-width: 48px; font-size: 10px; }
+            .inp-note { width: 64px; min-width: 56px; max-width: 72px; font-size: 10px; }
             .btn-sm { padding: 0 3px; font-size: 10px; min-height: 26px; }
-            .sch-dd-btn { min-width: 48px; font-size: 9px; padding: 0 2px; }
+            .sch-dd-btn { min-width: 48px; max-width: 60px; font-size: 9px; padding: 0 2px; }
             .inp-time { min-width: 52px; max-width: 64px; font-size: 9px; }
         }
 
@@ -822,6 +825,36 @@ function normalizePosStr(pos) {
     const p = toNum(pos);
     if (!Number.isFinite(p) || p < 0) return "";
     return String(round2(p));
+}
+const CAT_LIMIT_MAX = 1000;
+function normalizeCatLimitStr(val) {
+    if (val == null || String(val).trim() === "") return "0";
+    const p = toNum(val);
+    if (!Number.isFinite(p) || p < 0) return "0";
+    return String(round2(Math.min(p, CAT_LIMIT_MAX)));
+}
+function normalizePosLimitStr(val, catMax) {
+    if (val == null || String(val).trim() === "") return "";
+    const p = toNum(val);
+    if (!Number.isFinite(p) || p < 0) return "";
+    const max = Number.isFinite(catMax) && catMax >= 0 ? catMax : CAT_LIMIT_MAX;
+    return String(round2(Math.min(p, max)));
+}
+function bindCatLimitInput(el) {
+    if (!el) return;
+    const apply = () => {
+        el.value = normalizeCatLimitStr(el.value);
+        syncLimitsFromDom();
+        debouncedSave();
+        renderAll();
+    };
+    el.addEventListener("input", () => {
+        syncLimitsFromDom();
+        debouncedSave();
+        renderAll();
+    });
+    el.addEventListener("change", apply);
+    el.addEventListener("blur", apply);
 }
 function isNonNegativePosStr(posStr) {
     const s = String(posStr).trim();
@@ -1147,16 +1180,17 @@ function syncLimitsFromDom() {
     let st=Number(document.getElementById("gStep").value);
     if(!Number.isFinite(st)||st<0.01) st=0.01;
     state.positionStep=round2(st);
-    state.limits["1"]=Number(document.getElementById("lim-1").value)||0;
-    state.limits["2"]=Number(document.getElementById("lim-2").value)||0;
-    state.limits["3"]=Number(document.getElementById("lim-3").value)||0;
+    ["1","2","3"].forEach(cat => {
+        const p = toNum(document.getElementById("lim-"+cat).value);
+        state.limits[cat] = Number.isFinite(p) && p >= 0 ? p : 0;
+    });
 }
 function applyLimitsToDom() {
     document.getElementById("gTotalMain").value=String(state.globalTotalForTree);
     document.getElementById("gStep").value=String(state.positionStep);
-    document.getElementById("lim-1").value=String(state.limits["1"]);
-    document.getElementById("lim-2").value=String(state.limits["2"]);
-    document.getElementById("lim-3").value=String(state.limits["3"]);
+    document.getElementById("lim-1").value=normalizeCatLimitStr(state.limits["1"]);
+    document.getElementById("lim-2").value=normalizeCatLimitStr(state.limits["2"]);
+    document.getElementById("lim-3").value=normalizeCatLimitStr(state.limits["3"]);
 }
 
 /* ---- 星期选择 ---- */
@@ -1312,14 +1346,17 @@ function openNoteHistPop(inputEl) {
         ? items.map(v => '<button type="button" class="note-hist-pop-btn" data-note-val="'+esc(v)+'">'+esc(v)+'</button>').join("")
         : '<div class="note-hist-empty">请先在数据区添加可选备注</div>';
     inner.querySelectorAll(".note-hist-pop-btn").forEach(btn => {
-        btn.addEventListener("mousedown", e => e.preventDefault());
-        btn.addEventListener("click", e => {
+        const pick = e => {
             e.stopPropagation();
+            e.preventDefault();
             const val = btn.getAttribute("data-note-val");
             inputEl.value = val;
             inputEl.dispatchEvent(new Event("input", { bubbles: true }));
             closeNoteHistPop();
-        });
+        };
+        btn.addEventListener("mousedown", e => e.preventDefault());
+        btn.addEventListener("click", pick);
+        btn.addEventListener("touchend", pick);
     });
     notePopInput = inputEl;
     const r = inputEl.getBoundingClientRect(), pad = 8;
@@ -1333,8 +1370,11 @@ function openNoteHistPop(inputEl) {
 }
 
 function bindNoteInput(el) {
-    el.addEventListener("focus", () => openNoteHistPop(el));
     el.addEventListener("click", () => openNoteHistPop(el));
+    el.addEventListener("focus", () => {
+        if (window.matchMedia("(pointer: coarse)").matches) return;
+        openNoteHistPop(el);
+    });
 }
 
 function initNoteHistPop() {
@@ -1342,14 +1382,26 @@ function initNoteHistPop() {
     if (!pop) return;
     pop.addEventListener("mousedown", e => e.preventDefault());
     pop.addEventListener("click", e => e.stopPropagation());
+    pop.addEventListener("wheel", e => e.stopPropagation(), { passive: true });
+    pop.addEventListener("touchmove", e => e.stopPropagation(), { passive: true });
     document.addEventListener("mousedown", e => {
         if (!pop.classList.contains("note-hist-pop--vis")) return;
         if (pop.contains(e.target)) return;
         if (notePopInput && (e.target === notePopInput || notePopInput.contains(e.target))) return;
         closeNoteHistPop();
     }, true);
+    document.addEventListener("touchstart", e => {
+        if (!pop.classList.contains("note-hist-pop--vis")) return;
+        if (pop.contains(e.target)) return;
+        if (notePopInput && (e.target === notePopInput || notePopInput.contains(e.target))) return;
+        closeNoteHistPop();
+    }, { capture: true, passive: true });
     window.addEventListener("resize", closeNoteHistPop);
-    window.addEventListener("scroll", closeNoteHistPop, true);
+    window.addEventListener("scroll", e => {
+        if (!pop.classList.contains("note-hist-pop--vis")) return;
+        if (pop.contains(e.target)) return;
+        closeNoteHistPop();
+    }, true);
 }
 
 function initNoteOptPanel() {
@@ -1509,13 +1561,27 @@ function renderTreeCat(cat) {
         const slotIdx=el.getAttribute("data-slot");
         if (field==="note") bindNoteInput(el);
         if (field==="pos") bindPosInput(el, cat, el.getAttribute("data-id"), slotIdx);
+        if (field==="posLimit") {
+            el.addEventListener("blur", () => {
+                const id=el.getAttribute("data-id"), f=findInTree(cat,id);
+                if(!f) return;
+                const catLim = Number(state.limits[cat]) || CAT_LIMIT_MAX;
+                f.node.posLimit = normalizePosLimitStr(el.value, catLim);
+                el.value = f.node.posLimit;
+                debouncedSave();
+            });
+        }
         el.addEventListener("input",()=>{
             const id=el.getAttribute("data-id"), f=findInTree(cat,id);
             if(!f) return;
             if(field==="symbol") { f.node.symbol=el.value; syncLimitsFromDom(); debouncedSave(); refreshPosSummariesOnly(); return; }
             if(field==="posLimit") {
-                f.node.posLimit = normalizePosStr(el.value);
-                el.value = f.node.posLimit;
+                const raw = String(el.value).trim();
+                if (raw !== "" && !isNonNegativePosStr(el.value)) {
+                    el.value = f.node.posLimit;
+                    return;
+                }
+                f.node.posLimit = raw;
                 syncLimitsFromDom(); debouncedSave(); return;
             }
             if(field==="note") {
@@ -1970,11 +2036,12 @@ function init() {
         });
     });
 
-    ["gTotalMain","gStep","lim-1","lim-2","lim-3"].forEach(id=>{
+    ["gTotalMain","gStep"].forEach(id=>{
         const el=document.getElementById(id);
         el.addEventListener("input",()=>{syncLimitsFromDom(); debouncedSave(); renderAll();});
         el.addEventListener("change",()=>{syncLimitsFromDom(); debouncedSave(); renderAll();});
     });
+    ["lim-1","lim-2","lim-3"].forEach(id=> bindCatLimitInput(document.getElementById(id)));
 
     document.getElementById("btnExAdd").addEventListener("click",()=>{
         syncLimitsFromDom();
